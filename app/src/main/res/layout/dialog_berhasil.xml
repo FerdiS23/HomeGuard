@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Isi pop-up berhasil (daftar akun dan masuk).
+    Semua gerakan diatur di PopupBerhasil.kt; di sini hanya keadaan akhirnya.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="20dp">
+
+    <!-- Area ikon: cincin berdenyut, lingkaran centang, dan konfeti (ditambahkan dari kode) -->
+    <FrameLayout
+        android:id="@+id/areaIkonBerhasil"
+        android:layout_width="match_parent"
+        android:layout_height="168dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <View
+            android:id="@+id/cincinBerhasil1"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/bg_cincin" />
+
+        <View
+            android:id="@+id/cincinBerhasil2"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/bg_cincin" />
+
+        <FrameLayout
+            android:id="@+id/wadahIkonBerhasil"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_icon_solid"
+            android:backgroundTint="@color/hg_ok_bg">
+
+            <FrameLayout
+                android:layout_width="70dp"
+                android:layout_height="70dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_icon_solid"
+                android:backgroundTint="@color/hg_ok">
+
+                <ImageView
+                    android:id="@+id/ivIkonBerhasil"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/avd_centang"
+                    app:tint="@color/hg_surface" />
+            </FrameLayout>
+        </FrameLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvJudulBerhasil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="Berhasil"
+        android:textColor="@color/hg_text"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvPesanBerhasil"
+        style="@style/HgLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:text=""
+        android:textSize="14sp" />
+
+    <!-- Penanda lanjut otomatis, hanya tampil bila pop-up berlanjut sendiri -->
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progressBerhasil"
+        android:layout_width="120dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:max="1000"
+        android:visibility="gone"
+        app:indicatorColor="@color/hg_ok"
+        app:trackColor="@color/hg_ok_bg"
+        app:trackCornerRadius="2dp"
+        app:trackThickness="4dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnBerhasil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Lanjut" />
+</LinearLayout>

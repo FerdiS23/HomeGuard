@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Halaman Pilih Lokasi Rumah: geser peta sampai penanda tepat di atas rumah,
+    atau cari alamat, lalu simpan.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:id="@+id/akarPilih"
+    android:background="@color/hg_bg"
+    android:fitsSystemWindows="true">
+
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/petaPilih"
+        android:name="com.google.android.gms.maps.SupportMapFragment"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!--
+        Penanda tetap di tengah area peta yang terlihat. Titik kecil di bawahnya adalah titik yang disimpan.
+        marginBottom 60dp menggeser penanda ke atas 30dp sehingga titiknya tepat di tengah;
+        kode lalu menggesernya lagi mengikuti tinggi bilah atas dan kartu bawah.
+    -->
+    <LinearLayout
+        android:id="@+id/penandaTengah"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="60dp"
+        android:gravity="center_horizontal"
+        android:importantForAccessibility="no"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_avatar"
+            android:elevation="4dp">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_home_location"
+                app:tint="#FFFFFF" />
+        </FrameLayout>
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="12dp"
+            android:background="@color/hg_primary_dark" />
+
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/bg_dot"
+            android:backgroundTint="@color/hg_accent" />
+    </LinearLayout>
+
+    <!-- ================= BILAH ATAS: KEMBALI DAN CARI ================= -->
+    <LinearLayout
+        android:id="@+id/bilahAtas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <ImageButton
+            android:id="@+id/btnKembali"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_tombol_bulat"
+            android:contentDescription="Kembali"
+            android:elevation="3dp"
+            android:src="@drawable/ic_back"
+            app:tint="@color/hg_text" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            app:cardBackgroundColor="@color/hg_surface"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="3dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="4dp">
+
+                <EditText
+                    android:id="@+id/etCariAlamat"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Cari alamat atau tempat"
+                    android:imeOptions="actionSearch"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:singleLine="true"
+                    android:textColor="@color/hg_text"
+                    android:textColorHint="@color/hg_text_muted"
+                    android:textSize="15sp" />
+
+                <ImageButton
+                    android:id="@+id/btnCari"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Cari"
+                    android:src="@drawable/ic_cari"
+                    app:tint="@color/hg_primary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <!-- Ganti tampilan peta biasa dan satelit, membantu menemukan atap rumah -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnJenisPeta"
+        style="@style/HgButton.Tonal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="72dp"
+        android:layout_marginEnd="12dp"
+        android:minHeight="44dp"
+        android:text="Satelit"
+        android:textSize="13sp" />
+
+    <!-- ================= KARTU BAWAH ================= -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/kartuPilih"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_margin="12dp"
+        app:cardBackgroundColor="@color/hg_surface"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="6dp"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/HgOverline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Titik rumah" />
+
+            <TextView
+                android:id="@+id/tvAlamatPilih"
+                style="@style/HgName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Geser peta sampai penanda tepat di atas rumah" />
+
+            <TextView
+                android:id="@+id/tvKoordinatPilih"
+                style="@style/HgLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="--" />
+
+            <TextView
+                android:id="@+id/tvRadiusPilih"
+                style="@style/HgLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Lingkaran menunjukkan area rumah"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLokasiSaya"
+                    style="@style/HgButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lokasi saya"
+                    app:icon="@drawable/ic_near"
+                    app:iconSize="18dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSimpanPilih"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="Simpan lokasi ini" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</FrameLayout>
