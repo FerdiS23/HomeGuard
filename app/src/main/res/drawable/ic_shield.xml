@@ -1,9 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon "shield-home-outline" dari Material Design Icons (pictogrammers.com, lisensi Apache 2.0) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#4CAF50"
-        android:pathData="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z" />
+        android:fillColor="#FF000000"
+        android:pathData="M 21 11 c 0 5.55 -3.84 10.74 -9 12 -5.16 -1.26 -9 -6.45 -9 -12 V 5 l 9 -4 9 4 z m -9 10 c 3.75 -1 7 -5.46 7 -9.78 V 6.3 l -7 -3.12 L 5 6.3 v 4.92 C 5 15.54 8.25 20 12 21 m -1 -7 h 2 v 3 h 3 v -5 h 2 l -6 -5 -6 5 h 2 v 5 h 3 z" />
 </vector>

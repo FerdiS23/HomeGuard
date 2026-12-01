@@ -10,8 +10,8 @@
 
     <FrameLayout
         android:id="@+id/wrapPanduan"
-        android:layout_width="120dp"
-        android:layout_height="120dp"
+        android:layout_width="128dp"
+        android:layout_height="128dp"
         android:background="@drawable/bg_icon_neutral">
 
         <ImageView

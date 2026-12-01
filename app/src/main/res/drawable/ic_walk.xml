@@ -1,9 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon "walk" dari Material Design Icons (pictogrammers.com, lisensi Apache 2.0) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#757575"
-        android:pathData="M13.5,5.5A1.5,1.5 0 0,1 12,4A1.5,1.5 0 0,1 13.5,2.5A1.5,1.5 0 0,1 15,4A1.5,1.5 0 0,1 13.5,5.5M9.8,8.9L7,23H9.1L11.1,13L13,15V23H15V14L13.1,12.1L13.8,8.5C14.8,9.7 16.2,10.5 18,10.5V8.5C16.6,8.5 15.4,7.7 14.7,6.6C14.3,6 13.7,5.6 13,5.6C12.7,5.6 12.4,5.7 12.1,5.8L7,7.9V11H9V8.9H9.8Z" />
+        android:fillColor="#FF000000"
+        android:pathData="M 14.12 10 H 19 V 8.2 h -3.62 l -2 -3.33 c -.3 -.5 -.84 -.84 -1.46 -.84 -.18 0 -.34 .03 -.5 .08 L 6 5.8 V 11 h 1.8 V 7.33 l 2.11 -.66 L 6 22 h 1.8 l 2.87 -8.11 L 13 17 v 5 h 1.8 v -6.41 l -2.49 -4.54 .73 -2.87 M 14 3.8 c 1 0 1.8 -.8 1.8 -1.8 S 15 .2 14 .2 12.2 1 12.2 2 13 3.8 14 3.8" />
 </vector>

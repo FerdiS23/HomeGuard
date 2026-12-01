@@ -1,4 +1,4 @@
-package com.ferdi_laptop.homeguard   // sesuaikan dengan package project Anda
+package com.ferdi_laptop.homeguard
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -41,6 +41,19 @@ object GeofenceHelper {
         val lat = p.getString("lat", null)?.toDoubleOrNull() ?: return null
         val lng = p.getString("lng", null)?.toDoubleOrNull() ?: return null
         return Pair(lat, lng)
+    }
+
+    /** Menghapus lokasi rumah dan mematikan geofence, dipakai saat keluar dari akun. */
+    fun hapus(ctx: Context) {
+        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+            .remove("lat")
+            .remove("lng")
+            .apply()
+        try {
+            LocationServices.getGeofencingClient(ctx).removeGeofences(pendingIntent(ctx))
+        } catch (e: Exception) {
+            // geofence memang belum terdaftar
+        }
     }
 
     fun adaIzinLokasi(ctx: Context): Boolean =

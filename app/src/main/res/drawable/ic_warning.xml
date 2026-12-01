@@ -1,9 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon "alert-outline" dari Material Design Icons (pictogrammers.com, lisensi Apache 2.0) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#F44336"
-        android:pathData="M1,21H23L12,2L1,21M13,18H11V16H13V18M13,14H11V10H13V14Z" />
+        android:fillColor="#FF000000"
+        android:pathData="M 12 2 1 21 h 22 M 12 6 l 7.53 13 H 4.47 M 11 10 v 4 h 2 v -4 m -2 6 v 2 h 2 v -2" />
 </vector>

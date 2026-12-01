@@ -36,7 +36,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.HomeGuard">
+        android:theme="@style/Theme.HomeGuard"
+        android:usesCleartextTraffic="true">
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
@@ -48,13 +49,19 @@
         <activity
             android:name=".PembukaActivity"
             android:exported="true"
-            android:theme="@style/Theme.HomeGuard">
+            android:theme="@style/Theme.HomeGuard.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Halaman masuk dan daftar akun -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Halaman 1-4: beranda, riwayat, statistik, pengaturan (navigasi bawah) -->
         <activity
@@ -82,6 +89,18 @@
         <!-- Halaman 8: pengaturan rumah -->
         <activity
             android:name=".RumahActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Halaman pilih lokasi rumah di peta -->
+        <activity
+            android:name=".PilihLokasiActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustPan" />
+
+        <!-- Halaman Profil akun -->
+        <activity
+            android:name=".ProfilActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

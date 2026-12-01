@@ -17,7 +17,8 @@
         <FrameLayout
             android:layout_width="96dp"
             android:layout_height="96dp"
-            android:background="@drawable/bg_icon_neutral">
+            android:background="@drawable/bg_icon_solid"
+            android:backgroundTint="@color/hg_primary_container">
 
             <ImageView
                 android:layout_width="44dp"
@@ -25,7 +26,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_lock"
-                app:tint="@color/hg_violet" />
+                app:tint="@color/hg_primary" />
         </FrameLayout>
 
         <TextView
@@ -51,7 +52,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/wadahPin"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/HgInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="26dp"
@@ -80,7 +81,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSidikJari"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/HgButton.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
@@ -91,7 +92,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnKunciBatal"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/HgButton.Text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"

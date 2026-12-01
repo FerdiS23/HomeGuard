@@ -72,7 +72,7 @@ object HomeNotifier {
                 PackageManager.PERMISSION_GRANTED
 
     private fun bukaAplikasi(ctx: Context): PendingIntent = PendingIntent.getActivity(
-        ctx, 0, Intent(ctx, PembukaActivity::class.java),
+        ctx, 0, Intent(ctx, PembukaActivity::class.java).putExtra(PembukaActivity.EXTRA_LANGSUNG, true),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 

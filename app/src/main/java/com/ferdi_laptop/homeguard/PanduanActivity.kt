@@ -25,25 +25,26 @@ class PanduanActivity : AppCompatActivity() {
     private class Langkah(
         val ikon: Int,
         val warna: Int,
+        val latar: Int,
         val judul: String,
         val isi: String
     )
 
     private val langkah = listOf(
         Langkah(
-            R.drawable.ic_nav_beranda, R.color.hg_info,
+            R.drawable.ic_nav_beranda, R.color.hg_info, R.color.hg_info_bg,
             "Pantau rumah sekilas",
             "Beranda menampilkan suhu, kelembapan, gas, pintu, dan pemakaian listrik. " +
                     "Kartu berubah warna saat ada yang perlu diperhatikan."
         ),
         Langkah(
-            R.drawable.ic_light, R.color.hg_yellow,
+            R.drawable.ic_light, R.color.hg_yellow, R.color.hg_yellow_bg,
             "Kendalikan perangkat",
             "Ketuk kartu untuk menyalakan lampu, stop kontak, atau AC. " +
                     "Skenario cepat mengatur beberapa perangkat sekaligus."
         ),
         Langkah(
-            R.drawable.ic_shield, R.color.hg_ok,
+            R.drawable.ic_shield, R.color.hg_ok, R.color.hg_ok_bg,
             "Peringatan tetap sampai",
             "Peringatan gas, kompor, dan keamanan dikirim sebagai notifikasi walaupun " +
                     "aplikasi ditutup, lalu tersimpan di halaman Riwayat."
@@ -83,7 +84,12 @@ class PanduanActivity : AppCompatActivity() {
         Prefs.tandaiPanduanSelesai(this)
 
         // Dibuka ulang dari Pengaturan cukup ditutup saja
-        if (pertamaKali) startActivity(Intent(this, MainActivity::class.java))
+        if (pertamaKali) {
+            startActivity(
+                Intent(this, PembukaActivity::class.java)
+                    .putExtra(PembukaActivity.EXTRA_LANGSUNG, true)
+            )
+        }
         finish()
     }
 
@@ -98,17 +104,19 @@ class PanduanActivity : AppCompatActivity() {
             lp.marginStart = dp(4)
             lp.marginEnd = dp(4)
             titik.layoutParams = lp
-            titik.setBackgroundResource(R.drawable.bg_dot)
+            titik.setBackgroundResource(R.drawable.bg_titik)
             indikator.addView(titik)
         }
         perbaruiIndikator(0)
     }
 
     private fun perbaruiIndikator(aktif: Int) {
+        // Titik aktif memanjang dan berwarna toska, titik lain bulat kecil
         for (i in 0 until indikator.childCount) {
-            val warna = if (i == aktif) R.color.hg_primary else R.color.hg_stroke
-            indikator.getChildAt(i).backgroundTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(this, warna))
+            val titik = indikator.getChildAt(i)
+            val warna = if (i == aktif) R.color.hg_primary else R.color.hg_outline
+            titik.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, warna))
+            titik.layoutParams = titik.layoutParams.apply { width = dp(if (i == aktif) 24 else 8) }
         }
     }
 
@@ -124,6 +132,7 @@ class PanduanActivity : AppCompatActivity() {
 
         inner class Pemegang(v: View) : RecyclerView.ViewHolder(v) {
             private val ikon: ImageView = v.findViewById(R.id.ivPanduan)
+            private val wadahIkon: View = v.findViewById(R.id.wrapPanduan)
             private val judul: TextView = v.findViewById(R.id.tvPanduanJudul)
             private val keterangan: TextView = v.findViewById(R.id.tvPanduanIsi)
 
@@ -131,6 +140,8 @@ class PanduanActivity : AppCompatActivity() {
                 ikon.setImageResource(l.ikon)
                 ikon.imageTintList =
                     ColorStateList.valueOf(ContextCompat.getColor(itemView.context, l.warna))
+                wadahIkon.backgroundTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(itemView.context, l.latar))
                 judul.text = l.judul
                 keterangan.text = l.isi
             }

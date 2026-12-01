@@ -24,8 +24,7 @@
                 android:id="@+id/btnKembali"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:layout_marginStart="-10dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@drawable/bg_tombol_bulat"
                 android:contentDescription="Kembali"
                 android:src="@drawable/ic_back"
                 app:tint="@color/hg_text" />
@@ -41,7 +40,7 @@
 
         <!-- ================= NAMA RUMAH ================= -->
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/HgInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -123,14 +122,34 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Dua cara mengatur titik rumah -->
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSimpanRumah"
+                    android:id="@+id/btnPilihPeta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="Jadikan lokasi saya sebagai rumah"
+                    android:text="Pilih titik rumah di peta"
                     app:icon="@drawable/ic_home_location"
                     app:iconGravity="textStart" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSimpanRumah"
+                    style="@style/HgButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Pakai lokasi saya sekarang (GPS)"
+                    app:icon="@drawable/ic_near"
+                    app:iconGravity="textStart" />
+
+                <TextView
+                    style="@style/HgLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="Pakai GPS hanya bila Anda sedang berada di rumah"
+                    android:textSize="12sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -211,7 +230,7 @@
             android:text="Sensor dan Tarif" />
 
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/HgInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
@@ -229,7 +248,7 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/HgInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -247,7 +266,7 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/HgInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -295,7 +314,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLokRumah"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/HgButton.Tonal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
@@ -309,7 +328,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLokDekat"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/HgButton.Tonal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
@@ -324,7 +343,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLokPergi"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/HgButton.Tonal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"

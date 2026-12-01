@@ -19,11 +19,11 @@ class NotifActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             HomeNotifier.ACTION_AC -> {
                 // Topik dan isi pesan disamakan dengan saklar AC di Beranda
-                MqttManager.publish(HomeRepo.TOPIK_AC, "nyala")
-                MqttManager.publish(HomeRepo.TOPIK_AC_SUHU, Prefs.acSuhu(context).toString())
+                HomeRepo.kirim(HomeRepo.TOPIK_AC, "nyala", "notifikasi")
+                HomeRepo.kirim(HomeRepo.TOPIK_AC_SUHU, Prefs.acSuhu(context).toString(), "notifikasi")
             }
 
-            HomeNotifier.ACTION_LAMPU -> MqttManager.publish("ruangtamu/lampu", "nyala")
+            HomeNotifier.ACTION_LAMPU -> HomeRepo.kirim("ruangtamu/lampu", "nyala", "notifikasi")
         }
 
         NotificationManagerCompat.from(context).cancel(HomeNotifier.NOTIF_ID)

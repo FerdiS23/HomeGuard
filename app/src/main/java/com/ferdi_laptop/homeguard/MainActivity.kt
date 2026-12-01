@@ -1,6 +1,7 @@
 package com.ferdi_laptop.homeguard
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +40,17 @@ class MainActivity : AppCompatActivity() {
 
         HomeRepo.siapkan(this)
         HomeService.mulai(this)
+
+        // Ambil data rumah terbaru dari server; bila sesi sudah tidak berlaku, kembali ke login
+        if (savedInstanceState == null) {
+            Akun.segarkan(this) {
+                startActivity(
+                    Intent(this, LoginActivity::class.java)
+                        .putExtra(LoginActivity.EXTRA_PESAN, "Sesi sudah berakhir, silakan masuk lagi")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                )
+            }
+        }
         mintaIzinNotifikasi()
 
         nav = findViewById(R.id.navBawah)

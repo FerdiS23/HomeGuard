@@ -17,13 +17,13 @@
         android:layout_height="wrap_content"
         app:dividerColor="@color/hg_stroke" />
 
+    <!-- Navigasi bawah: penanda aktif toska muda, ikon dan label toska saat dipilih -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/navBawah"
+        style="@style/HgBottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/hg_surface"
         app:elevation="0dp"
-        app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_bawah" />
 </LinearLayout>

@@ -1,9 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon "home-lightning-bolt-outline" dari Material Design Icons (pictogrammers.com, lisensi Apache 2.0) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="28dp"
-    android:height="28dp"
+    android:width="24dp"
+    android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#009688"
-        android:pathData="M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33A1.33,1.33 0 0,0 16.67,4M11,16H9V11H11V16M15,13H13V16H15V13M15,9H9V7H15V9Z" />
+        android:fillColor="#FF000000"
+        android:pathData="M 5 20 v -8 H 2 l 10 -9 10 9 h -3 v 8 z m 7 -14.31 -5 4.5 V 18 h 10 v -7.81 z M 11.5 18 v -4 H 9 l 3.5 -7 v 4 H 15 z" />
 </vector>

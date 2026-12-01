@@ -40,6 +40,11 @@ object RiwayatStore {
         simpan(ctx, daftar.take(BATAS))
     }
 
+    /** Mengganti seluruh isi riwayat, dipakai setelah mengambil data dari server. */
+    fun gantiSemua(ctx: Context, daftar: List<Catatan>) {
+        simpan(ctx, daftar.sortedByDescending { it.waktu }.take(BATAS))
+    }
+
     fun kosongkan(ctx: Context) {
         p(ctx).edit().remove(KUNCI).apply()
     }

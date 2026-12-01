@@ -1,10 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon "chevron-right" dari Material Design Icons (pictogrammers.com, lisensi Apache 2.0) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/colorControlNormal">
+    android:viewportHeight="24">
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M9.3,4.9 L7.9,6.3 13.6,12 7.9,17.7 9.3,19.1 16.4,12Z" />
+        android:fillColor="#FF000000"
+        android:pathData="M 8.59 16.58 13.17 12 8.59 7.41 10 6 l 6 6 -6 6 z" />
 </vector>

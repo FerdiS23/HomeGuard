@@ -32,17 +32,24 @@ import android.content.pm.PackageManager
 import android.location.Location
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.MapView
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.Circle
 import com.google.android.gms.maps.model.CircleOptions
+import com.google.android.gms.maps.model.Dash
+import com.google.android.gms.maps.model.Gap
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
-import com.google.android.gms.tasks.CancellationTokenSource
+import com.google.android.gms.maps.model.Polyline
+import com.google.android.gms.maps.model.PolylineOptions
 
 /**
  * Halaman 1: Beranda.
@@ -67,6 +74,7 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     // Header
     private lateinit var tvSapaan: TextView
     private lateinit var tvNamaRumah: TextView
+    private lateinit var tvInisialBeranda: TextView
     private lateinit var tvKoneksi: TextView
     private lateinit var dotKoneksi: View
     private lateinit var tvState: TextView
@@ -119,20 +127,37 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     private val penundaAc = Handler(Looper.getMainLooper())
     private val kirimSuhuAc = Runnable { kirimTargetAc() }
 
-    // Peta lokasi
+    // Peta lokasi langsung
     private lateinit var petaView: MapView
     private lateinit var tvPetaStatus: TextView
     private lateinit var tvPetaJarak: TextView
+    private lateinit var tvPetaJarakBesar: TextView
+    private lateinit var tvPetaJarakKet: TextView
+    private lateinit var tvPetaLangsung: TextView
+    private lateinit var dotPetaLangsung: View
+    private lateinit var wrapPeta: View
     private lateinit var ivPeta: ImageView
+    private lateinit var btnPetaAksi: MaterialButton
     private var peta: GoogleMap? = null
     private var posisiSaya: Location? = null
+    private var waktuPosisi = 0L
+    private var sedangMemantau = false
+    private val penundaPeta = Handler(Looper.getMainLooper())
+
+    // Penanda di peta disimpan agar cukup dipindahkan, tidak digambar ulang
+    private var penandaRumah: Marker? = null
+    private var penandaSaya: Marker? = null
+    private var lingkaranAkurasi: Circle? = null
+    private var garisKeRumah: Polyline? = null
+    private var rumahTergambar: Pair<Double, Double>? = null
+    private var radiusTergambar = Pair(0, 0)
 
     private val mintaIzinLokasi = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { hasil ->
         val diberi = hasil[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
                 hasil[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (diberi) bacaPosisi() else gambarPeta()
+        if (diberi) mulaiPantauLokasi() else gambarPeta()
     }
 
     // ------------------------------------------------------------ siklus
@@ -153,10 +178,11 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     override fun onResume() {
         super.onResume()
         tvNamaRumah.text = Prefs.namaRumah(requireContext())
+        tvInisialBeranda.text = Akun.nama(requireContext()).trim().take(1).uppercase().ifEmpty { "H" }
         HomeRepo.daftar(this)
         onDataBerubah()
         petaView.onResume()
-        bacaPosisi()
+        mulaiPantauLokasi()
     }
 
     override fun onPause() {
@@ -165,6 +191,7 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
             penundaAc.removeCallbacks(kirimSuhuAc)
             kirimTargetAc()
         }
+        berhentiPantauLokasi()
         petaView.onPause()
         HomeRepo.lepas(this)
         super.onPause()
@@ -182,8 +209,14 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
 
     override fun onDestroyView() {
         penundaAc.removeCallbacks(kirimSuhuAc)
+        penundaPeta.removeCallbacksAndMessages(null)
         petaView.onDestroy()
         peta = null
+        penandaRumah = null
+        penandaSaya = null
+        lingkaranAkurasi = null
+        garisKeRumah = null
+        rumahTergambar = null
         super.onDestroyView()
     }
 
@@ -201,6 +234,7 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     private fun ikatTampilan(v: View) {
         tvSapaan = v.findViewById(R.id.tvSapaan)
         tvNamaRumah = v.findViewById(R.id.tvNamaRumah)
+        tvInisialBeranda = v.findViewById(R.id.tvInisialBeranda)
         tvKoneksi = v.findViewById(R.id.tvKoneksi)
         dotKoneksi = v.findViewById(R.id.dotKoneksi)
         tvState = v.findViewById(R.id.tvState)
@@ -262,6 +296,10 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         // Status koneksi membuka pengaturan server
         v.findViewById<View>(R.id.chipKoneksi).setOnClickListener {
             startActivity(Intent(requireContext(), ServerActivity::class.java))
+        }
+        // Lingkaran inisial membuka halaman Profil
+        v.findViewById<View>(R.id.btnProfil).setOnClickListener {
+            startActivity(Intent(requireContext(), ProfilActivity::class.java))
         }
     }
 
@@ -355,10 +393,10 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     }
 
     private fun jalankanSkenario(nama: String, lampu: Boolean, soket: Boolean, ac: Boolean) {
-        kirim("ruangtamu/lampu", if (lampu) "nyala" else "mati")
-        kirim("ruangtamu/soket", if (soket) "nyala" else "mati")
-        kirim(HomeRepo.TOPIK_AC, if (ac) "nyala" else "mati")
-        if (ac) kirim(HomeRepo.TOPIK_AC_SUHU, acTarget.toString())
+        kirim("ruangtamu/lampu", if (lampu) "nyala" else "mati", SUMBER_SKENARIO)
+        kirim("ruangtamu/soket", if (soket) "nyala" else "mati", SUMBER_SKENARIO)
+        kirim(HomeRepo.TOPIK_AC, if (ac) "nyala" else "mati", SUMBER_SKENARIO)
+        if (ac) kirim(HomeRepo.TOPIK_AC_SUHU, acTarget.toString(), SUMBER_SKENARIO)
 
         switchLampu.isChecked = lampu
         switchSoket.isChecked = soket
@@ -368,9 +406,9 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         Toast.makeText(requireContext(), "$nama dijalankan", Toast.LENGTH_SHORT).show()
     }
 
-    private fun kirim(subTopic: String, pesan: String) {
+    private fun kirim(subTopic: String, pesan: String, sumber: String = "aplikasi") {
         aksiTerakhir = SystemClock.elapsedRealtime()
-        HomeRepo.kirim(subTopic, pesan)
+        HomeRepo.kirim(subTopic, pesan, sumber)
     }
 
     /** Kartu kontrol berwarna saat menyala, putih polos saat mati. */
@@ -587,31 +625,47 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         }
     }
 
-    // ------------------------------------------------------------ peta
+    // ------------------------------------------------------------ peta langsung
     private fun siapkanPeta(v: View, saved: Bundle?) {
         petaView = v.findViewById(R.id.petaRumah)
         tvPetaStatus = v.findViewById(R.id.tvPetaStatus)
         tvPetaJarak = v.findViewById(R.id.tvPetaJarak)
+        tvPetaJarakBesar = v.findViewById(R.id.tvPetaJarakBesar)
+        tvPetaJarakKet = v.findViewById(R.id.tvPetaJarakKet)
+        tvPetaLangsung = v.findViewById(R.id.tvPetaLangsung)
+        dotPetaLangsung = v.findViewById(R.id.dotPetaLangsung)
+        wrapPeta = v.findViewById(R.id.wrapPeta)
         ivPeta = v.findViewById(R.id.ivPeta)
+        btnPetaAksi = v.findViewById(R.id.btnPetaAksi)
 
         petaView.onCreate(saved)
         petaView.getMapAsync { gmap ->
             peta = gmap
             gmap.uiSettings.isMapToolbarEnabled = false
+            gmap.uiSettings.setAllGesturesEnabled(false)
+            // Ruang di atas untuk label jarak agar tidak menutupi penanda
+            gmap.setPadding(0, dp(64), 0, 0)
+            rumahTergambar = null
             gambarPeta()
         }
 
-        v.findViewById<View>(R.id.cardPeta).setOnClickListener {
-            if (!adaIzinLokasi()) {
-                mintaIzinLokasi.launch(
+        // Tombol utama berubah sesuai keadaan: atur rumah, izinkan lokasi, atau arah ke rumah
+        btnPetaAksi.setOnClickListener {
+            val ctx = requireContext()
+            val rumah = GeofenceHelper.ambilRumah(ctx)
+            when {
+                rumah == null -> startActivity(Intent(ctx, RumahActivity::class.java))
+                !adaIzinLokasi() -> mintaIzinLokasi.launch(
                     arrayOf(
                         Manifest.permission.ACCESS_FINE_LOCATION,
                         Manifest.permission.ACCESS_COARSE_LOCATION
                     )
                 )
-            } else {
-                startActivity(Intent(requireContext(), RumahActivity::class.java))
+                else -> PetaHelper.bukaArah(ctx, rumah.first, rumah.second)
             }
+        }
+        v.findViewById<View>(R.id.btnPetaAtur).setOnClickListener {
+            startActivity(Intent(requireContext(), RumahActivity::class.java))
         }
     }
 
@@ -623,109 +677,263 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
                 PackageManager.PERMISSION_GRANTED
     }
 
+    /** Posisi baru dari GPS, dikirim setiap beberapa detik selama Beranda terbuka. */
+    private val penerimaLokasi = object : LocationCallback() {
+        override fun onLocationResult(hasil: LocationResult) {
+            val lokasi = hasil.lastLocation ?: return
+            if (!isAdded || view == null) return
+            posisiSaya = lokasi
+            waktuPosisi = System.currentTimeMillis()
+            gambarPeta(animasi = true)
+        }
+    }
+
+    /** Memeriksa tiap 5 detik apakah posisi masih mengalir, untuk penanda "Langsung". */
+    private val pemeriksaLangsung = object : Runnable {
+        override fun run() {
+            if (view == null) return
+            perbaruiPenandaLangsung()
+            penundaPeta.postDelayed(this, 5_000L)
+        }
+    }
+
     @SuppressLint("MissingPermission")
-    private fun bacaPosisi() {
-        if (!adaIzinLokasi()) {
+    private fun mulaiPantauLokasi() {
+        penundaPeta.removeCallbacks(pemeriksaLangsung)
+        penundaPeta.post(pemeriksaLangsung)
+        if (!adaIzinLokasi() || sedangMemantau) {
             gambarPeta()
             return
         }
-        LocationServices.getFusedLocationProviderClient(requireContext())
-            .getCurrentLocation(
-                Priority.PRIORITY_BALANCED_POWER_ACCURACY, CancellationTokenSource().token
-            )
-            .addOnSuccessListener { lokasi ->
-                if (!isAdded) return@addOnSuccessListener
-                if (lokasi != null) posisiSaya = lokasi
-                gambarPeta()
-            }
-            .addOnFailureListener { if (isAdded) gambarPeta() }
+        val klien = LocationServices.getFusedLocationProviderClient(requireActivity())
+
+        // Posisi terakhir yang diketahui dipakai dulu supaya peta langsung terisi
+        klien.lastLocation.addOnSuccessListener { lokasi ->
+            if (!isAdded || view == null || lokasi == null || posisiSaya != null) return@addOnSuccessListener
+            posisiSaya = lokasi
+            waktuPosisi = lokasi.time
+            gambarPeta()
+        }
+
+        val permintaan = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, INTERVAL_LOKASI_MS)
+            .setMinUpdateIntervalMillis(INTERVAL_LOKASI_MS / 2)
+            .build()
+        try {
+            klien.requestLocationUpdates(permintaan, penerimaLokasi, Looper.getMainLooper())
+            sedangMemantau = true
+        } catch (e: Exception) {
+            sedangMemantau = false
+        }
+        gambarPeta()
+    }
+
+    /** Dihentikan saat Beranda tidak terlihat agar baterai hemat. */
+    private fun berhentiPantauLokasi() {
+        penundaPeta.removeCallbacks(pemeriksaLangsung)
+        if (!sedangMemantau) return
+        try {
+            LocationServices.getFusedLocationProviderClient(requireActivity())
+                .removeLocationUpdates(penerimaLokasi)
+        } catch (e: Exception) {
+            // sudah berhenti
+        }
+        sedangMemantau = false
     }
 
     /**
-     * Menggambar rumah, dua lingkaran radius, dan posisi pengguna,
-     * lalu menyimpulkan apakah pengguna sedang di rumah, dekat, atau jauh.
+     * Menggambar rumah, dua lingkaran radius, posisi pengguna, dan garis di antaranya.
+     * Penanda tidak dihapus tiap pembaruan, cukup dipindahkan, supaya peta tidak berkedip.
      */
-    private fun gambarPeta() {
-        val g = peta ?: return
+    private fun gambarPeta(animasi: Boolean = false) {
+        val g = peta
         val ctx = context ?: return
-        g.clear()
+        if (g == null) {
+            perbaruiTeksPeta()
+            return
+        }
 
         val rumah = GeofenceHelper.ambilRumah(ctx)
-        if (rumah == null) {
-            tvPetaStatus.text = "Lokasi rumah belum diatur"
-            tvPetaJarak.text = "Ketuk kartu ini untuk mengaturnya"
-            tvPetaStatus.setTextColor(warna(R.color.hg_text))
-            ivPeta.imageTintList = ColorStateList.valueOf(warna(R.color.hg_text_muted))
-            return
+        val radius = Pair(Prefs.radiusRumah(ctx), Prefs.radiusDekat(ctx))
+
+        // Rumah atau radius berubah (atau peta baru dibuat): gambar ulang semuanya
+        if (rumah != rumahTergambar || radius != radiusTergambar || penandaRumah == null && rumah != null) {
+            g.clear()
+            penandaRumah = null
+            penandaSaya = null
+            lingkaranAkurasi = null
+            garisKeRumah = null
+            rumahTergambar = rumah
+            radiusTergambar = radius
+
+            if (rumah != null) {
+                val titikRumah = LatLng(rumah.first, rumah.second)
+                val toska = warna(R.color.hg_primary)
+                g.addCircle(
+                    CircleOptions().center(titikRumah).radius(radius.second.toDouble())
+                        .strokeWidth(dp(1).toFloat())
+                        .strokeColor(ColorUtils.setAlphaComponent(toska, 120))
+                        .fillColor(ColorUtils.setAlphaComponent(toska, 22))
+                )
+                g.addCircle(
+                    CircleOptions().center(titikRumah).radius(radius.first.toDouble())
+                        .strokeWidth(dp(2).toFloat())
+                        .strokeColor(toska)
+                        .fillColor(ColorUtils.setAlphaComponent(toska, 50))
+                )
+                penandaRumah = g.addMarker(
+                    MarkerOptions().position(titikRumah).title(Prefs.namaRumah(ctx))
+                        .icon(PetaHelper.ikonRumah(ctx)).anchor(0.5f, 0.5f).zIndex(2f)
+                )
+            }
         }
-
-        val titikRumah = LatLng(rumah.first, rumah.second)
-        val rRumah = Prefs.radiusRumah(ctx).toDouble()
-        val rDekat = Prefs.radiusDekat(ctx).toDouble()
-        val biruTua = warna(R.color.hg_primary)
-        val biruMuda = warna(R.color.hg_info)
-
-        g.addMarker(MarkerOptions().position(titikRumah).title(Prefs.namaRumah(ctx)))
-        g.addCircle(
-            CircleOptions().center(titikRumah).radius(rDekat).strokeWidth(3f)
-                .strokeColor(ColorUtils.setAlphaComponent(biruMuda, 140))
-                .fillColor(ColorUtils.setAlphaComponent(biruMuda, 28))
-        )
-        g.addCircle(
-            CircleOptions().center(titikRumah).radius(rRumah).strokeWidth(3f)
-                .strokeColor(biruTua)
-                .fillColor(ColorUtils.setAlphaComponent(biruTua, 45))
-        )
 
         val saya = posisiSaya
-        if (saya == null) {
-            tvPetaStatus.text = if (adaIzinLokasi()) "Mencari posisi Anda" else "Izinkan akses lokasi"
-            tvPetaJarak.text =
-                if (adaIzinLokasi()) "Pastikan GPS menyala" else "Ketuk kartu ini untuk memberi izin"
-            tvPetaStatus.setTextColor(warna(R.color.hg_text))
-            ivPeta.imageTintList = ColorStateList.valueOf(warna(R.color.hg_text_muted))
-            g.moveCamera(CameraUpdateFactory.newLatLngZoom(titikRumah, zoomUntuk(rDekat)))
-            return
-        }
+        if (saya != null) {
+            val titikSaya = LatLng(saya.latitude, saya.longitude)
+            val akurasi = saya.accuracy.toDouble().coerceAtLeast(1.0)
 
-        val titikSaya = LatLng(saya.latitude, saya.longitude)
-        g.addMarker(
-            MarkerOptions().position(titikSaya).title("Posisi Anda")
-                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
-        )
-
-        val hasil = FloatArray(1)
-        Location.distanceBetween(saya.latitude, saya.longitude, rumah.first, rumah.second, hasil)
-        val jarak = hasil[0].toDouble()
-
-        val (teks, warnaStatus) = when {
-            jarak <= rRumah -> "Anda berada di rumah" to R.color.hg_ok
-            jarak <= rDekat -> "Anda dekat dengan rumah" to R.color.hg_warn
-            else -> "Anda jauh dari rumah" to R.color.hg_text_muted
-        }
-        tvPetaStatus.text = teks
-        tvPetaStatus.setTextColor(warna(warnaStatus))
-        ivPeta.imageTintList = ColorStateList.valueOf(warna(warnaStatus))
-        tvPetaJarak.text = "Jarak ${jarakRamah(jarak)} dari rumah"
-
-        // Perbesaran diatur agar rumah dan posisi Anda sama-sama terlihat
-        petaView.post {
-            try {
-                val batas = LatLngBounds.builder().include(titikRumah).include(titikSaya).build()
-                g.moveCamera(
-                    CameraUpdateFactory.newLatLngBounds(
-                        batas, petaView.width, petaView.height, dp(48)
-                    )
+            val penanda = penandaSaya
+            if (penanda == null) {
+                penandaSaya = g.addMarker(
+                    MarkerOptions().position(titikSaya).title("Posisi Anda")
+                        .icon(PetaHelper.ikonSaya(ctx)).anchor(0.5f, 0.5f).zIndex(3f)
                 )
+            } else {
+                penanda.position = titikSaya
+            }
+
+            val lingkaran = lingkaranAkurasi
+            if (lingkaran == null) {
+                lingkaranAkurasi = g.addCircle(
+                    CircleOptions().center(titikSaya).radius(akurasi).strokeWidth(0f)
+                        .fillColor(ColorUtils.setAlphaComponent(PetaHelper.BIRU_POSISI, 36))
+                )
+            } else {
+                lingkaran.center = titikSaya
+                lingkaran.radius = akurasi
+            }
+
+            if (rumah != null) {
+                val titik = listOf(titikSaya, LatLng(rumah.first, rumah.second))
+                val garis = garisKeRumah
+                if (garis == null) {
+                    garisKeRumah = g.addPolyline(
+                        PolylineOptions().addAll(titik).width(dp(3).toFloat())
+                            .color(warna(R.color.hg_primary_dark))
+                            .pattern(listOf(Dash(dp(10).toFloat()), Gap(dp(6).toFloat())))
+                            .geodesic(true).zIndex(1f)
+                    )
+                } else {
+                    garis.points = titik
+                }
+            }
+        }
+
+        aturKamera(g, rumah, saya, animasi)
+        perbaruiTeksPeta()
+    }
+
+    /** Kamera diatur agar rumah dan posisi Anda sama-sama terlihat. */
+    private fun aturKamera(g: GoogleMap, rumah: Pair<Double, Double>?, saya: Location?, animasi: Boolean) {
+        val ctx = context ?: return
+        val rDekat = Prefs.radiusDekat(ctx).toDouble()
+
+        val update = when {
+            rumah != null && saya != null -> {
+                val jarak = PetaHelper.jarakMeter(saya.latitude, saya.longitude, rumah.first, rumah.second)
+                val titikRumah = LatLng(rumah.first, rumah.second)
+                if (jarak <= rDekat) {
+                    CameraUpdateFactory.newLatLngZoom(titikRumah, zoomUntuk(rDekat))
+                } else {
+                    val batas = LatLngBounds.builder()
+                        .include(titikRumah)
+                        .include(LatLng(saya.latitude, saya.longitude))
+                        .build()
+                    CameraUpdateFactory.newLatLngBounds(batas, dp(48))
+                }
+            }
+            rumah != null -> CameraUpdateFactory.newLatLngZoom(LatLng(rumah.first, rumah.second), zoomUntuk(rDekat))
+            saya != null -> CameraUpdateFactory.newLatLngZoom(LatLng(saya.latitude, saya.longitude), 16f)
+            else -> CameraUpdateFactory.newLatLngZoom(LatLng(-2.5, 118.0), 4f)   // seluruh Indonesia
+        }
+
+        petaView.post {
+            if (peta == null) return@post
+            try {
+                if (animasi) g.animateCamera(update, 700, null) else g.moveCamera(update)
             } catch (e: Exception) {
-                g.moveCamera(CameraUpdateFactory.newLatLngZoom(titikRumah, zoomUntuk(rDekat)))
+                // peta belum siap diukur, dicoba lagi pada pembaruan berikutnya
             }
         }
     }
 
-    private fun jarakRamah(meter: Double): String =
-        if (meter < 1000) String.format(Locale.US, "%.0f m", meter)
-        else String.format(Locale.US, "%.1f km", meter / 1000.0)
+    /** Teks jarak, status, warna, dan tombol di bawah peta. */
+    private fun perbaruiTeksPeta() {
+        val ctx = context ?: return
+        val rumah = GeofenceHelper.ambilRumah(ctx)
+        val saya = posisiSaya
+        perbaruiPenandaLangsung()
+
+        when {
+            rumah == null -> {
+                aturStatusPeta("Lokasi rumah belum diatur", "Pilih titik rumah lewat peta atau GPS", Level.NEUTRAL)
+                tvPetaJarakBesar.text = "--"
+                tvPetaJarakKet.text = "rumah belum diatur"
+                btnPetaAksi.text = "Atur rumah"
+            }
+
+            !adaIzinLokasi() -> {
+                aturStatusPeta("Izinkan akses lokasi", "Agar jarak ke rumah bisa dihitung", Level.NEUTRAL)
+                tvPetaJarakBesar.text = "--"
+                tvPetaJarakKet.text = "lokasi tidak aktif"
+                btnPetaAksi.text = "Izinkan lokasi"
+            }
+
+            saya == null -> {
+                aturStatusPeta("Mencari posisi Anda", "Pastikan GPS menyala", Level.NEUTRAL)
+                tvPetaJarakBesar.text = "--"
+                tvPetaJarakKet.text = "dari rumah"
+                btnPetaAksi.text = "Arah ke rumah"
+            }
+
+            else -> {
+                val jarak = PetaHelper.jarakMeter(saya.latitude, saya.longitude, rumah.first, rumah.second)
+                val (judul, level) = when {
+                    jarak <= Prefs.radiusRumah(ctx) -> "Anda berada di rumah" to Level.OK
+                    jarak <= Prefs.radiusDekat(ctx) -> "Anda dekat dengan rumah" to Level.WARN
+                    else -> "Anda jauh dari rumah" to Level.INFO
+                }
+                val akurasi = String.format(Locale.US, "%.0f", saya.accuracy)
+                val waktu = if (waktuPosisi > 0) jam(waktuPosisi) else "--"
+                aturStatusPeta(judul, "Diperbarui $waktu · akurasi ±$akurasi m", level)
+                tvPetaJarakBesar.text = PetaHelper.teksJarak(jarak)
+                tvPetaJarakKet.text = "garis lurus dari rumah"
+                btnPetaAksi.text = "Arah ke rumah"
+            }
+        }
+    }
+
+    private fun aturStatusPeta(judul: String, keterangan: String, level: Level) {
+        tvPetaStatus.text = judul
+        tvPetaJarak.text = keterangan
+        val isi = if (level == Level.NEUTRAL) R.color.hg_text else warnaIsi(level)
+        tvPetaStatus.setTextColor(warna(isi))
+        ivPeta.imageTintList = ColorStateList.valueOf(warna(warnaIsi(level)))
+        wrapPeta.backgroundTintList = ColorStateList.valueOf(warna(warnaLatar(level)))
+    }
+
+    private fun perbaruiPenandaLangsung() {
+        if (view == null) return
+        val segar = sedangMemantau && waktuPosisi > 0 &&
+                System.currentTimeMillis() - waktuPosisi < BATAS_SEGAR_MS
+        val (teks, warnaTitik) = when {
+            !adaIzinLokasi() -> "Lokasi mati" to R.color.hg_outline
+            segar -> "Langsung" to R.color.hg_ok
+            else -> "Menunggu GPS" to R.color.hg_warn
+        }
+        tvPetaLangsung.text = teks
+        dotPetaLangsung.backgroundTintList = ColorStateList.valueOf(warna(warnaTitik))
+    }
 
     private fun zoomUntuk(radiusMeter: Double): Float {
         val r = radiusMeter.coerceAtLeast(50.0)
@@ -736,6 +944,15 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     private companion object {
         /** Jeda sebelum suhu AC dikirim, dihitung dari ketukan terakhir. */
         const val JEDA_KIRIM_SUHU_MS = 600L
+
+        /** Penanda di log_perintah bahwa perintah berasal dari tombol skenario. */
+        const val SUMBER_SKENARIO = "skenario"
+
+        /** Selang pembaruan posisi GPS saat Beranda terbuka. */
+        const val INTERVAL_LOKASI_MS = 3_000L
+
+        /** Posisi dianggap masih "langsung" bila umurnya di bawah ini. */
+        const val BATAS_SEGAR_MS = 20_000L
     }
 
     private fun angka(nilai: Double, format: String): String =

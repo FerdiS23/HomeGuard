@@ -86,6 +86,7 @@ class ServerActivity : AppCompatActivity(), HomeRepo.Pendengar {
         val base = etBase.text?.toString()?.trim().orEmpty()
 
         MqttManager.simpanKonfigurasi(this, host, port, user, pass, base, switchTls.isChecked)
+        Akun.kirimRumah(this)   // topik dasar ikut disimpan di akun, supaya terbawa ke HP lain
         isiNilaiSekarang()
         Toast.makeText(this, "Pengaturan disimpan, menyambung ulang", Toast.LENGTH_SHORT).show()
     }

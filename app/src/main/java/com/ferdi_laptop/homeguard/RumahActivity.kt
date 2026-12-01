@@ -2,6 +2,7 @@ package com.ferdi_laptop.homeguard
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -46,9 +47,31 @@ class RumahActivity : AppCompatActivity() {
         if (hasil[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
             mintaIzinBackground()
         } else {
+            hanyaDaftarkanGeofence = false
             pesan("Izin lokasi diperlukan agar rumah bisa mendeteksi Anda mendekat")
         }
     }
+
+    // Titik rumah yang dipilih di halaman peta
+    private val pilihDiPeta = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { hasil ->
+        val data = hasil.data
+        if (hasil.resultCode != RESULT_OK || data == null) return@registerForActivityResult
+        val lat = data.getDoubleExtra(PilihLokasiActivity.EXTRA_LAT, Double.NaN)
+        val lng = data.getDoubleExtra(PilihLokasiActivity.EXTRA_LNG, Double.NaN)
+        if (lat.isNaN() || lng.isNaN()) return@registerForActivityResult
+
+        simpanTitikRumah(lat, lng)
+        pesan("Lokasi rumah disimpan")
+        if (!GeofenceHelper.adaIzinLokasi(this)) tawarkanIzinNotifikasi()
+    }
+
+    /**
+     * True bila izin lokasi diminta hanya untuk mengaktifkan notifikasi dekat rumah
+     * (titik rumah sudah dipilih di peta), jadi posisi GPS tidak dibaca.
+     */
+    private var hanyaDaftarkanGeofence = false
 
     // Tahap 2: izin "Izinkan sepanjang waktu", diminta terpisah sesuai aturan Android
     private val izinBackground = registerForActivityResult(
@@ -87,7 +110,13 @@ class RumahActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnKembali).setOnClickListener { finish() }
-        findViewById<MaterialButton>(R.id.btnSimpanRumah).setOnClickListener { mulaiAturRumah() }
+        findViewById<MaterialButton>(R.id.btnSimpanRumah).setOnClickListener {
+            hanyaDaftarkanGeofence = false
+            mulaiAturRumah()
+        }
+        findViewById<MaterialButton>(R.id.btnPilihPeta).setOnClickListener {
+            pilihDiPeta.launch(Intent(this, PilihLokasiActivity::class.java))
+        }
         findViewById<MaterialButton>(R.id.btnSimpanPengaturanRumah).setOnClickListener { simpan() }
 
         // Uji coba lokasi tanpa berpindah tempat
@@ -158,7 +187,12 @@ class RumahActivity : AppCompatActivity() {
         }
 
         isiNilaiSekarang()
-        pesan("Pengaturan rumah disimpan")
+        Akun.kirimRumah(this) { gagal ->
+            pesan(
+                if (gagal == null) "Pengaturan rumah disimpan"
+                else "Tersimpan di HP. Belum terkirim ke server: $gagal"
+            )
+        }
     }
 
     // ------------------------------------------------------------ lokasi
@@ -199,6 +233,13 @@ class RumahActivity : AppCompatActivity() {
     private fun simpanLokasiRumah() {
         if (!GeofenceHelper.adaIzinLokasi(this)) return
 
+        // Titik sudah dipilih di peta: cukup aktifkan notifikasi dekat rumah
+        if (hanyaDaftarkanGeofence) {
+            hanyaDaftarkanGeofence = false
+            daftarkanGeofence()
+            return
+        }
+
         LocationServices.getFusedLocationProviderClient(this)
             .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
             .addOnSuccessListener { lokasi ->
@@ -206,11 +247,42 @@ class RumahActivity : AppCompatActivity() {
                     pesan("Lokasi belum tersedia. Nyalakan GPS lalu coba lagi")
                     return@addOnSuccessListener
                 }
-                GeofenceHelper.simpanRumah(this, lokasi.latitude, lokasi.longitude)
-                tampilkanLokasiRumah()
-                GeofenceHelper.daftarkan(this) { _, keterangan -> tvGeofenceStatus.text = keterangan }
+                simpanTitikRumah(lokasi.latitude, lokasi.longitude)
             }
             .addOnFailureListener { pesan("Gagal membaca lokasi: ${it.message}") }
+    }
+
+    /** Menyimpan titik rumah di HP, mengaktifkan geofence, dan mengirimnya ke server. */
+    private fun simpanTitikRumah(lat: Double, lng: Double) {
+        GeofenceHelper.simpanRumah(this, lat, lng)
+        tampilkanLokasiRumah()
+        daftarkanGeofence()
+        Akun.kirimRumah(this) { gagal ->
+            if (gagal != null) pesan("Lokasi tersimpan di HP. Belum terkirim ke server: $gagal")
+        }
+    }
+
+    private fun daftarkanGeofence() {
+        if (!GeofenceHelper.adaIzinLokasi(this)) {
+            tvGeofenceStatus.text = "Notifikasi dekat rumah belum aktif: izin lokasi belum diberikan"
+            return
+        }
+        GeofenceHelper.daftarkan(this) { _, keterangan -> tvGeofenceStatus.text = keterangan }
+    }
+
+    private fun tawarkanIzinNotifikasi() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Aktifkan notifikasi dekat rumah?")
+            .setMessage(
+                "Lokasi rumah sudah disimpan. Agar HomeGuard bisa memberi tahu saat Anda " +
+                        "mendekati rumah, aplikasi perlu izin lokasi."
+            )
+            .setPositiveButton("Izinkan") { _, _ ->
+                hanyaDaftarkanGeofence = true
+                mulaiAturRumah()
+            }
+            .setNegativeButton("Nanti saja", null)
+            .show()
     }
 
     private fun tampilkanLokasiRumah() {
@@ -222,5 +294,9 @@ class RumahActivity : AppCompatActivity() {
         }
     }
 
-    private fun pesan(teks: String) = Toast.makeText(this, teks, Toast.LENGTH_LONG).show()
+    private fun pesan(teks: String) {
+        // Jawaban server bisa datang setelah halaman ditutup
+        if (isFinishing || isDestroyed) return
+        Toast.makeText(this, teks, Toast.LENGTH_LONG).show()
+    }
 }

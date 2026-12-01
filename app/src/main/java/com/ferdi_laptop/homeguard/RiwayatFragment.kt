@@ -61,9 +61,10 @@ class RiwayatFragment : Fragment(), HomeRepo.Pendengar {
         view.findViewById<MaterialButton>(R.id.btnHapusRiwayat).setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Hapus semua riwayat?")
-                .setMessage("Catatan peringatan akan dihapus dari HP ini dan tidak bisa dikembalikan.")
+                .setMessage("Catatan peringatan akan dihapus dari HP ini dan dari server, dan tidak bisa dikembalikan.")
                 .setPositiveButton("Hapus") { _, _ ->
                     RiwayatStore.kosongkan(requireContext())
+                    Akun.hapusRiwayatServer(requireContext())
                     muat()
                 }
                 .setNegativeButton("Batal", null)
@@ -75,6 +76,10 @@ class RiwayatFragment : Fragment(), HomeRepo.Pendengar {
         super.onResume()
         HomeRepo.daftar(this)
         muat()
+        // Tampilkan dulu yang ada di HP, lalu perbarui dengan riwayat dari server
+        Akun.sinkronRiwayat(requireContext()) { berhasil ->
+            if (berhasil && isAdded) muat()
+        }
     }
 
     override fun onPause() {

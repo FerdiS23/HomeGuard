@@ -1,44 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== Mode terang: krem hangat dengan aksen biru laut ===== -->
-    <color name="hg_bg">#F7F1E4</color>
-    <color name="hg_surface">#FFFCF5</color>
-    <color name="hg_stroke">#E6DCC8</color>
-    <color name="hg_text">#262117</color>
-    <color name="hg_text_muted">#6F6555</color>
+    <!--
+        Palet HomeGuard, diambil dari logo:
+        hijau toska (atap dan tulisan "Home"), merah koral (sinyal dan tulisan "Guard"),
+        serta tiga ubin pastel di dalam rumah: biru muda (AC), kuning (listrik), merah muda (gas).
+        Semua pasangan teks dan latar sudah diuji kontras minimal 4.5 : 1.
+    -->
 
-    <color name="hg_primary">#1E3A6E</color>
+    <!-- ===== Dasar ===== -->
+    <color name="hg_bg">#F3F7F6</color>
+    <color name="hg_surface">#FFFFFF</color>
+    <color name="hg_stroke">#E0EAE7</color>
+    <color name="hg_outline">#A3B8B3</color>
+    <color name="hg_text">#0F2E29</color>
+    <color name="hg_text_muted">#506963</color>
+
+    <!-- ===== Merek ===== -->
+    <color name="hg_primary">#00796B</color>
+    <color name="hg_primary_dark">#035A51</color>
     <color name="hg_on_primary">#FFFFFF</color>
-    <color name="hg_hero_start">#1B3461</color>
-    <color name="hg_hero_end">#26506E</color>
+    <color name="hg_primary_container">#D4EFEA</color>
+    <color name="hg_on_primary_container">#00413A</color>
+    <color name="hg_accent">#EF4B4E</color>
+    <color name="hg_accent_bg">#FDE5E4</color>
+    <color name="hg_hero_start">#035A51</color>
+    <color name="hg_hero_end">#008074</color>
+    <color name="hg_hero_glow">#2EF0DDC4</color>
+    <color name="hg_hero_coral">#38EF4B4E</color>
 
-    <!-- Status: aman, perhatian, bahaya, informasi -->
-    <color name="hg_ok">#2F6B3A</color>
-    <color name="hg_ok_bg">#E3F0DC</color>
-    <color name="hg_warn">#8E5A0F</color>
-    <color name="hg_warn_bg">#FBEFD2</color>
-    <color name="hg_danger">#A32B22</color>
-    <color name="hg_danger_bg">#FAE1DC</color>
-    <color name="hg_info">#1E4FA1</color>
-    <color name="hg_info_bg">#DEE8F7</color>
-    <color name="hg_neutral_bg">#F0E9DA</color>
+    <!-- Latar layar pembuka harus putih karena logo memakai kotak putih -->
+    <color name="hg_splash_bg">#FFFFFF</color>
+    <color name="hg_logo_tile">#FFFFFF</color>
+    <color name="hg_logo_tile_stroke">#00FFFFFF</color>
 
-    <!-- Kategori perangkat dan sensor -->
-    <color name="hg_orange">#A64C19</color>
-    <color name="hg_orange_bg">#FBE6D4</color>
-    <color name="hg_violet">#5E3C9B</color>
-    <color name="hg_violet_bg">#EAE2F7</color>
-    <color name="hg_teal">#0F6E68</color>
-    <color name="hg_teal_bg">#D6F0EC</color>
-    <color name="hg_yellow">#8A6410</color>
-    <color name="hg_yellow_bg">#FAF0CC</color>
-    <color name="hg_sky">#19628E</color>
-    <color name="hg_sky_bg">#DCEBF5</color>
-    <color name="hg_rose">#A6306B</color>
-    <color name="hg_rose_bg">#F8E0EC</color>
+    <!-- ===== Status: aman, perhatian, bahaya, informasi ===== -->
+    <color name="hg_ok">#2A7330</color>
+    <color name="hg_ok_bg">#E4F4E3</color>
+    <color name="hg_warn">#835500</color>
+    <color name="hg_warn_bg">#FFF1CC</color>
+    <color name="hg_danger">#BA2B2F</color>
+    <color name="hg_danger_bg">#FDE4E3</color>
+    <color name="hg_info">#146C99</color>
+    <color name="hg_info_bg">#DDF0FA</color>
+    <color name="hg_neutral_bg">#EBF2F0</color>
+
+    <!-- ===== Kategori perangkat dan sensor (warna ubin di logo) ===== -->
+    <color name="hg_orange">#A44815</color>
+    <color name="hg_orange_bg">#FFE9D9</color>
+    <color name="hg_violet">#4A55A8</color>
+    <color name="hg_violet_bg">#E7E9F8</color>
+    <color name="hg_teal">#006B5F</color>
+    <color name="hg_teal_bg">#D4EFEA</color>
+    <color name="hg_yellow">#835500</color>
+    <color name="hg_yellow_bg">#FFF1C7</color>
+    <color name="hg_sky">#146C99</color>
+    <color name="hg_sky_bg">#DDF0FA</color>
+    <color name="hg_rose">#B3304F</color>
+    <color name="hg_rose_bg">#FDE3EA</color>
 
     <!-- Titik status di atas header berwarna, sama di kedua mode -->
-    <color name="hg_dot_ok">#5BD178</color>
-    <color name="hg_dot_off">#F08C80</color>
-    <color name="hg_dot_wait">#F2C14E</color>
+    <color name="hg_dot_ok">#6BE38A</color>
+    <color name="hg_dot_off">#FF8A80</color>
+    <color name="hg_dot_wait">#FFD166</color>
 </resources>

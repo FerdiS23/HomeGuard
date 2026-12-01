@@ -17,6 +17,10 @@ import com.google.android.material.materialswitch.MaterialSwitch
  */
 class PengaturanFragment : Fragment() {
 
+    private lateinit var tvAkunNama: TextView
+    private lateinit var tvAkunEmail: TextView
+    private lateinit var tvAkunInisial: TextView
+
     private lateinit var tvRingkasRumah: TextView
     private lateinit var tvRingkasServer: TextView
     private lateinit var tvRingkasKunci: TextView
@@ -39,6 +43,14 @@ class PengaturanFragment : Fragment() {
     override fun onViewCreated(view: View, saved: Bundle?) {
         super.onViewCreated(view, saved)
         val ctx = requireContext()
+
+        tvAkunNama = view.findViewById(R.id.tvAkunNama)
+        tvAkunEmail = view.findViewById(R.id.tvAkunEmail)
+        tvAkunInisial = view.findViewById(R.id.tvAkunInisial)
+        view.findViewById<View>(R.id.btnKeluar).setOnClickListener { konfirmasiKeluar() }
+        view.findViewById<View>(R.id.kartuAkun).setOnClickListener {
+            startActivity(Intent(ctx, ProfilActivity::class.java))
+        }
 
         tvRingkasRumah = view.findViewById(R.id.tvRingkasRumah)
         tvRingkasServer = view.findViewById(R.id.tvRingkasServer)
@@ -130,9 +142,33 @@ class PengaturanFragment : Fragment() {
         perbaruiTampilan()
     }
 
+    private fun konfirmasiKeluar() {
+        val ctx = requireContext()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("Keluar dari akun?")
+            .setMessage(
+                "Data rumah, riwayat, dan PIN di HP ini akan dihapus. " +
+                        "Data rumah tetap tersimpan di server dan kembali saat Anda masuk lagi."
+            )
+            .setPositiveButton("Keluar") { _, _ ->
+                Akun.keluar(ctx)
+                startActivity(
+                    Intent(ctx, LoginActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                )
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
     private fun perbaruiTampilan() {
         val ctx = requireContext()
         sedangMenyetel = true
+
+        val namaAkun = Akun.nama(ctx).ifBlank { "Akun HomeGuard" }
+        tvAkunNama.text = namaAkun
+        tvAkunEmail.text = Akun.email(ctx).ifBlank { "-" }
+        tvAkunInisial.text = namaAkun.trim().take(1).uppercase()
 
         val rumah = GeofenceHelper.ambilRumah(ctx)
         tvRingkasRumah.text = if (rumah == null) {

@@ -19,7 +19,7 @@ class HomeService : Service() {
     companion object {
         /** Menyalakan layanan bila pengguna mengizinkannya di halaman Pengaturan. */
         fun mulai(ctx: Context) {
-            if (!Prefs.layananAktif(ctx)) return
+            if (!Prefs.layananAktif(ctx) || !Akun.sudahMasuk(ctx)) return
             try {
                 ContextCompat.startForegroundService(ctx, Intent(ctx, HomeService::class.java))
             } catch (e: Exception) {

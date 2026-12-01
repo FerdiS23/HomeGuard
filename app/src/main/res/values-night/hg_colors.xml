@@ -1,37 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== Mode gelap: cokelat gelap hangat, sekeluarga dengan krem ===== -->
-    <color name="hg_bg">#17130D</color>
-    <color name="hg_surface">#211B13</color>
-    <color name="hg_stroke">#3A3024</color>
-    <color name="hg_text">#F2E9DA</color>
-    <color name="hg_text_muted">#B0A390</color>
+    <!-- ===== Mode gelap: toska malam, sekeluarga dengan logo ===== -->
+    <color name="hg_bg">#0B1614</color>
+    <color name="hg_surface">#12211F</color>
+    <color name="hg_stroke">#223834</color>
+    <color name="hg_outline">#4E6964</color>
+    <color name="hg_text">#E3F1EE</color>
+    <color name="hg_text_muted">#98B2AC</color>
 
-    <color name="hg_primary">#9DB8E8</color>
-    <color name="hg_on_primary">#12203C</color>
-    <color name="hg_hero_start">#1A2742</color>
-    <color name="hg_hero_end">#1C3A48</color>
+    <color name="hg_primary">#4FD1BF</color>
+    <color name="hg_primary_dark">#2BB3A2</color>
+    <color name="hg_on_primary">#00382F</color>
+    <color name="hg_primary_container">#0F3A34</color>
+    <color name="hg_on_primary_container">#A6F0E4</color>
+    <color name="hg_accent">#FF7B7E</color>
+    <color name="hg_accent_bg">#3D1B1C</color>
+    <color name="hg_hero_start">#06302B</color>
+    <color name="hg_hero_end">#0B5048</color>
+    <color name="hg_hero_glow">#1F4FD1BF</color>
+    <color name="hg_hero_coral">#2EFF7B7E</color>
 
-    <color name="hg_ok">#74D08A</color>
-    <color name="hg_ok_bg">#1B2E1D</color>
-    <color name="hg_warn">#F0C05A</color>
-    <color name="hg_warn_bg">#332712</color>
-    <color name="hg_danger">#F08C80</color>
-    <color name="hg_danger_bg">#3A1C18</color>
-    <color name="hg_info">#8FB6EE</color>
-    <color name="hg_info_bg">#1A2742</color>
-    <color name="hg_neutral_bg">#2A2317</color>
+    <!-- Ubin logo tetap putih agar kotak putih logo terlihat rapi -->
+    <color name="hg_logo_tile">#FFFFFF</color>
+    <color name="hg_logo_tile_stroke">#2A4540</color>
 
-    <color name="hg_orange">#F0B183</color>
-    <color name="hg_orange_bg">#3A2616</color>
-    <color name="hg_violet">#C3B0EA</color>
-    <color name="hg_violet_bg">#2A2240</color>
-    <color name="hg_teal">#71D9CD</color>
-    <color name="hg_teal_bg">#143029</color>
-    <color name="hg_yellow">#EDD06A</color>
-    <color name="hg_yellow_bg">#332C12</color>
-    <color name="hg_sky">#93C7E6</color>
-    <color name="hg_sky_bg">#162C3A</color>
-    <color name="hg_rose">#EDA3C4</color>
-    <color name="hg_rose_bg">#3A1C2C</color>
+    <color name="hg_ok">#7BD88A</color>
+    <color name="hg_ok_bg">#16301B</color>
+    <color name="hg_warn">#F2C35B</color>
+    <color name="hg_warn_bg">#33280F</color>
+    <color name="hg_danger">#FF8F8A</color>
+    <color name="hg_danger_bg">#3D1B1B</color>
+    <color name="hg_info">#84C8EE</color>
+    <color name="hg_info_bg">#10293A</color>
+    <color name="hg_neutral_bg">#1A2C29</color>
+
+    <color name="hg_orange">#F4B183</color>
+    <color name="hg_orange_bg">#3A2516</color>
+    <color name="hg_violet">#AEB6F0</color>
+    <color name="hg_violet_bg">#232847</color>
+    <color name="hg_teal">#6FDCCB</color>
+    <color name="hg_teal_bg">#0F2F2A</color>
+    <color name="hg_yellow">#F2D36B</color>
+    <color name="hg_yellow_bg">#332B10</color>
+    <color name="hg_sky">#84C8EE</color>
+    <color name="hg_sky_bg">#10293A</color>
+    <color name="hg_rose">#F49BB4</color>
+    <color name="hg_rose_bg">#3B1A25</color>
 </resources>

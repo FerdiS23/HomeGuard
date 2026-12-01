@@ -5,7 +5,7 @@
         <shape android:shape="oval">
             <solid android:color="@color/hg_surface" />
             <stroke
-                android:width="1.5dp"
+                android:width="1dp"
                 android:color="@color/hg_stroke" />
         </shape>
     </item>

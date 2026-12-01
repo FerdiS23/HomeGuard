@@ -1,10 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon "power" dari Material Design Icons (pictogrammers.com, lisensi Apache 2.0) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/colorControlNormal">
+    android:viewportHeight="24">
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M11,3h2v10h-2Zm6.6,2.1 -1.4,1.5a7,7 0 1,1 -8.4,0L6.4,5.1a9,9 0 1,0 11.2,0Z" />
+        android:fillColor="#FF000000"
+        android:pathData="m 16.56 5.44 -1.45 1.45 A 5.97 5.97 0 0 1 18 12 a 6 6 0 0 1 -6 6 6 6 0 0 1 -6 -6 c 0 -2.17 1.16 -4.06 2.88 -5.12 L 7.44 5.44 A 7.96 7.96 0 0 0 4 12 a 8 8 0 0 0 8 8 8 8 0 0 0 8 -8 c 0 -2.72 -1.36 -5.12 -3.44 -6.56 M 13 3 h -2 v 10 h 2" />
 </vector>

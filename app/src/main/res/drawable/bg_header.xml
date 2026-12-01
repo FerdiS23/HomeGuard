@@ -1,9 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="135"
-        android:startColor="@color/hg_hero_start"
-        android:endColor="@color/hg_hero_end"
-        android:type="linear" />
-    <corners android:radius="28dp" />
-</shape>
+<!--
+    Latar kartu utama Beranda: gradasi toska dari logo,
+    cahaya lembut di kanan atas, dan lengkung koral di kiri bawah
+    yang meniru lengkung di sekeliling rumah pada logo.
+    Dipasang di dalam MaterialCardView agar hiasannya terpotong rapi di sudut.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:endColor="@color/hg_hero_end"
+                android:startColor="@color/hg_hero_start"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item
+        android:width="220dp"
+        android:height="220dp"
+        android:gravity="top|end"
+        android:right="-80dp"
+        android:top="-100dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/hg_hero_glow" />
+        </shape>
+    </item>
+    <item
+        android:width="360dp"
+        android:height="120dp"
+        android:bottom="-86dp"
+        android:gravity="bottom|start"
+        android:left="-70dp">
+        <shape android:shape="oval">
+            <stroke
+                android:width="6dp"
+                android:color="@color/hg_hero_coral" />
+        </shape>
+    </item>
+</layer-list>

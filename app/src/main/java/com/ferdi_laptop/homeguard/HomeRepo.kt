@@ -92,8 +92,25 @@ object HomeRepo {
     }
 
     // ------------------------------------------------------------ perintah
-    fun kirim(subTopic: String, pesan: String) {
+    /**
+     * Mengirim perintah ke ESP32 dan mencatatnya ke tabel log_perintah.
+     * [sumber]: "aplikasi", "skenario", atau "notifikasi".
+     */
+    fun kirim(subTopic: String, pesan: String, sumber: String = "aplikasi") {
         MqttManager.publish(subTopic, pesan)
+        catatPerintah(subTopic, pesan, sumber)
+    }
+
+    private fun catatPerintah(subTopic: String, pesan: String, sumber: String) {
+        val (perangkat, perintah) = when (subTopic) {
+            "ruangtamu/lampu" -> "lampu" to pesan
+            "ruangtamu/soket" -> "soket" to pesan
+            TOPIK_AC -> "ac" to pesan
+            TOPIK_AC_SUHU -> "ac" to "suhu $pesan"
+            "cmd/gas" -> "katup_gas" to (if (pesan == "open") "buka" else "tutup")
+            else -> return   // status lokasi (user/status) bukan perintah perangkat
+        }
+        Akun.catatPerintah(app, perangkat, perintah, sumber)
     }
 
     // ------------------------------------------------------------ pesan masuk
@@ -122,6 +139,7 @@ object HomeRepo {
 
         RiwayatStore.tambah(app, tipe, pesan)
         peringatanTerakhir = RiwayatStore.Catatan(System.currentTimeMillis(), tipe, pesan)
+        Akun.catatPeringatan(app, tipe, pesan)
 
         if (Prefs.notifPeringatan(app)) {
             HomeNotifier.tampilkanPeringatan(app, tipe, pesan)
@@ -188,6 +206,7 @@ object HomeRepo {
                 rumahOffline = offlineBaru
                 if (offlineBaru) {
                     RiwayatStore.tambah(app, "OFFLINE", "Tidak ada data dari perangkat rumah")
+                    Akun.catatPeringatan(app, "OFFLINE", "Tidak ada data dari perangkat rumah")
                     if (Prefs.notifPeringatan(app)) {
                         HomeNotifier.tampilkanPeringatan(
                             app, "OFFLINE", "Tidak ada data dari perangkat rumah"

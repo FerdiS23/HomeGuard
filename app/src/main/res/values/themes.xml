@@ -1,16 +1,69 @@
-<resources>
-    <!-- Tema dasar aplikasi (mode terang). -->
-    <style name="Base.Theme.HomeGuard" parent="Theme.Material3.DayNight.NoActionBar">
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Warna dasar tema, dipakai bersama mode terang dan gelap.
+        Nilai warnanya diambil dari hg_colors.xml (values dan values-night).
+    -->
+    <style name="Hg.Dasar" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Merek: hijau toska logo -->
         <item name="colorPrimary">@color/hg_primary</item>
         <item name="colorOnPrimary">@color/hg_on_primary</item>
+        <item name="colorPrimaryContainer">@color/hg_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/hg_on_primary_container</item>
+
+        <!-- Tombol tonal, chip terpilih, dan penanda navigasi memakai warna ini -->
+        <item name="colorSecondary">@color/hg_primary_dark</item>
+        <item name="colorOnSecondary">@color/hg_on_primary</item>
+        <item name="colorSecondaryContainer">@color/hg_primary_container</item>
+        <item name="colorOnSecondaryContainer">@color/hg_on_primary_container</item>
+
+        <!-- Aksen: merah koral logo -->
+        <item name="colorTertiary">@color/hg_accent</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">@color/hg_accent_bg</item>
+        <item name="colorOnTertiaryContainer">@color/hg_danger</item>
+
+        <item name="colorError">@color/hg_danger</item>
+        <item name="colorOnError">@color/hg_surface</item>
+        <item name="colorErrorContainer">@color/hg_danger_bg</item>
+        <item name="colorOnErrorContainer">@color/hg_danger</item>
+
+        <!-- Permukaan -->
+        <item name="android:colorBackground">@color/hg_bg</item>
+        <item name="colorOnBackground">@color/hg_text</item>
         <item name="colorSurface">@color/hg_surface</item>
         <item name="colorOnSurface">@color/hg_text</item>
+        <item name="colorSurfaceVariant">@color/hg_neutral_bg</item>
         <item name="colorOnSurfaceVariant">@color/hg_text_muted</item>
+        <item name="colorSurfaceContainerLowest">@color/hg_surface</item>
+        <item name="colorSurfaceContainerLow">@color/hg_surface</item>
         <item name="colorSurfaceContainer">@color/hg_surface</item>
         <item name="colorSurfaceContainerHigh">@color/hg_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/hg_neutral_bg</item>
+        <item name="colorOutline">@color/hg_outline</item>
+        <item name="colorOutlineVariant">@color/hg_stroke</item>
+
+        <!-- Komponen bawaan ikut gaya HomeGuard -->
+        <item name="materialButtonStyle">@style/HgButton</item>
+        <item name="textInputStyle">@style/HgInput</item>
+        <item name="bottomNavigationStyle">@style/HgBottomNav</item>
+
         <item name="android:windowBackground">@color/hg_bg</item>
+        <item name="android:navigationBarColor">@color/hg_surface</item>
+    </style>
+
+    <!-- Tema aplikasi (mode terang) -->
+    <style name="Base.Theme.HomeGuard" parent="Hg.Dasar">
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 
     <style name="Theme.HomeGuard" parent="Base.Theme.HomeGuard" />
+
+    <!-- Layar pembuka bawaan Android 12+: latar putih menyatu dengan kotak putih logo -->
+    <style name="Theme.HomeGuard.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/hg_splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.HomeGuard</item>
+    </style>
 </resources>
