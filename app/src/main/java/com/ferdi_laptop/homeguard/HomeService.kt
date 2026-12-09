@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.content.ContextCompat
 
 /**
@@ -43,6 +45,15 @@ class HomeService : Service() {
         override fun onDataBerubah() = perbaruiNotifikasi()
     }
 
+    /** Detak: status lokasi HP ini dikirim ulang tiap 15 menit supaya ESP32 tahu HP ini masih aktif. */
+    private val detak = Handler(Looper.getMainLooper())
+    private val kirimDetak = object : Runnable {
+        override fun run() {
+            StatusHp.ulang(this@HomeService)
+            detak.postDelayed(this, 15 * 60 * 1000L)
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -57,6 +68,7 @@ class HomeService : Service() {
             return
         }
         HomeRepo.daftar(pendengar)
+        detak.postDelayed(kirimDetak, 15 * 60 * 1000L)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -66,6 +78,7 @@ class HomeService : Service() {
     }
 
     override fun onDestroy() {
+        detak.removeCallbacks(kirimDetak)
         HomeRepo.lepas(pendengar)
         super.onDestroy()
     }

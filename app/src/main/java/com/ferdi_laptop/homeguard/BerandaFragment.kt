@@ -1,11 +1,13 @@
 package com.ferdi_laptop.homeguard
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.speech.RecognizerIntent
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
@@ -97,6 +99,10 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     private lateinit var tvGasNilai: TextView
     private lateinit var cardGasSensor: MaterialCardView
     private lateinit var ivGas: ImageView
+    private lateinit var cardGerak: MaterialCardView
+    private lateinit var ivGerak: ImageView
+    private lateinit var tvGerak: TextView
+    private lateinit var tvGerakInfo: TextView
     private lateinit var tvPintu: TextView
     private lateinit var tvPintuKunci: TextView
     private lateinit var cardPintu: MaterialCardView
@@ -107,6 +113,8 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     // Kontrol
     private lateinit var switchLampu: SwitchCompat
     private lateinit var switchSoket: SwitchCompat
+    private lateinit var switchLampuDapur: SwitchCompat
+    private lateinit var switchLampuToilet: SwitchCompat
     private lateinit var switchAc: SwitchCompat
     private lateinit var switchKatup: SwitchCompat
     private val daftarKontrol = mutableListOf<KontrolUi>()
@@ -158,6 +166,14 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         val diberi = hasil[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
                 hasil[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (diberi) mulaiPantauLokasi() else gambarPeta()
+    }
+
+    /** Hasil pengenal suara Google: daftar kemungkinan kalimat, yang paling yakin di depan. */
+    private val dengarSuara = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { hasil ->
+        val kalimat = hasil.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+        if (!kalimat.isNullOrEmpty()) jalankanPerintahSuara(kalimat)
     }
 
     // ------------------------------------------------------------ siklus
@@ -255,6 +271,10 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         tvGasNilai = v.findViewById(R.id.tvGasNilai)
         cardGasSensor = v.findViewById(R.id.cardGasSensor)
         ivGas = v.findViewById(R.id.ivGas)
+        cardGerak = v.findViewById(R.id.cardGerak)
+        ivGerak = v.findViewById(R.id.ivGerak)
+        tvGerak = v.findViewById(R.id.tvGerak)
+        tvGerakInfo = v.findViewById(R.id.tvGerakInfo)
         tvPintu = v.findViewById(R.id.tvPintu)
         tvPintuKunci = v.findViewById(R.id.tvPintuKunci)
         cardPintu = v.findViewById(R.id.cardPintu)
@@ -269,6 +289,14 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         switchSoket = ikatKontrol(
             v, R.id.cardSoket, R.id.wrapSoket, R.id.ivSoket, R.id.tvSoketStatus,
             R.id.switchSoket, "Menyala", "Mati", R.color.hg_violet, R.color.hg_violet_bg
+        )
+        switchLampuDapur = ikatKontrol(
+            v, R.id.cardLampuDapur, R.id.wrapLampuDapur, R.id.ivLampuDapur, R.id.tvLampuDapurStatus,
+            R.id.switchLampuDapur, "Menyala", "Mati", R.color.hg_orange, R.color.hg_orange_bg
+        )
+        switchLampuToilet = ikatKontrol(
+            v, R.id.cardLampuToilet, R.id.wrapLampuToilet, R.id.ivLampuToilet, R.id.tvLampuToiletStatus,
+            R.id.switchLampuToilet, "Menyala", "Mati", R.color.hg_rose, R.color.hg_rose_bg
         )
         switchAc = ikatKontrol(
             v, R.id.cardAc, R.id.wrapAc, R.id.ivAc, R.id.tvAcStatus,
@@ -331,6 +359,9 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     private fun aturKontrol(v: View) {
         pasangSaklar(switchLampu, "ruangtamu/lampu", "nyala", "mati")
         pasangSaklar(switchSoket, "ruangtamu/soket", "nyala", "mati")
+        // Lampu 1 (dapur + ruang depan, relay pin 14) dan lampu 2 (toilet, relay pin 18)
+        pasangSaklar(switchLampuDapur, HomeRepo.TOPIK_LAMPU_DAPUR, "nyala", "mati")
+        pasangSaklar(switchLampuToilet, HomeRepo.TOPIK_LAMPU_TOILET, "nyala", "mati")
 
         // AC: saat dinyalakan, suhu yang diatur ikut dikirim agar AC dan aplikasi selaras
         switchAc.setOnClickListener {
@@ -366,6 +397,8 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
             }
         }
 
+        v.findViewById<MaterialButton>(R.id.btnSuara).setOnClickListener { mulaiDengar() }
+
         v.findViewById<MaterialButton>(R.id.btnSemuaMati).setOnClickListener {
             jalankanSkenario("Semua Mati", lampu = false, soket = false, ac = false)
         }
@@ -378,7 +411,7 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
                 .setMessage("Lampu, stop kontak, dan AC akan dimatikan, lalu rumah diberi tahu bahwa Anda pergi.")
                 .setPositiveButton("Aktifkan") { _, _ ->
                     jalankanSkenario("Mode Pergi", lampu = false, soket = false, ac = false)
-                    kirim("user/status", "away")
+                    StatusHp.kirim(requireContext(), StatusHp.AWAY)
                 }
                 .setNegativeButton("Batal", null)
                 .show()
@@ -395,15 +428,68 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
     private fun jalankanSkenario(nama: String, lampu: Boolean, soket: Boolean, ac: Boolean) {
         kirim("ruangtamu/lampu", if (lampu) "nyala" else "mati", SUMBER_SKENARIO)
         kirim("ruangtamu/soket", if (soket) "nyala" else "mati", SUMBER_SKENARIO)
+        // Lampu dapur dan lampu toilet mengikuti lampu ruang tamu di setiap skenario
+        kirim(HomeRepo.TOPIK_LAMPU_DAPUR, if (lampu) "nyala" else "mati", SUMBER_SKENARIO)
+        kirim(HomeRepo.TOPIK_LAMPU_TOILET, if (lampu) "nyala" else "mati", SUMBER_SKENARIO)
         kirim(HomeRepo.TOPIK_AC, if (ac) "nyala" else "mati", SUMBER_SKENARIO)
         if (ac) kirim(HomeRepo.TOPIK_AC_SUHU, acTarget.toString(), SUMBER_SKENARIO)
 
         switchLampu.isChecked = lampu
         switchSoket.isChecked = soket
+        switchLampuDapur.isChecked = lampu
+        switchLampuToilet.isChecked = lampu
         switchAc.isChecked = ac
         perbaruiKontrol()
 
         Toast.makeText(requireContext(), "$nama dijalankan", Toast.LENGTH_SHORT).show()
+    }
+
+    // ------------------------------------------------------------ perintah suara
+    private fun mulaiDengar() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Contoh: matikan lampu dapur")
+        try {
+            dengarSuara.launch(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(
+                requireContext(),
+                "Pengenal suara tidak tersedia. Pasang atau aktifkan aplikasi Google.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    /**
+     * Lampu biasa, lampu dapur, dan lampu toilet dibedakan dari nama ruangan yang diucapkan.
+     * Lihat PerintahSuara untuk contoh kalimat.
+     */
+    private fun jalankanPerintahSuara(kalimat: List<String>) {
+        val hasil = kalimat.firstNotNullOfOrNull { PerintahSuara.pahami(it) }
+        if (hasil == null) {
+            Toast.makeText(
+                requireContext(),
+                "Perintah \"${kalimat.first()}\" tidak dikenali. Contoh: matikan lampu toilet",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val pesan = if (hasil.nyala) "nyala" else "mati"
+        hasil.lampu.forEach { lampu ->
+            kirim(lampu.topik, pesan)
+            saklarLampu(lampu).isChecked = hasil.nyala
+        }
+        perbaruiKontrol()
+        Toast.makeText(requireContext(), PerintahSuara.keterangan(hasil), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun saklarLampu(lampu: PerintahSuara.Lampu): SwitchCompat = when (lampu) {
+        PerintahSuara.Lampu.BIASA -> switchLampu
+        PerintahSuara.Lampu.DAPUR -> switchLampuDapur
+        PerintahSuara.Lampu.TOILET -> switchLampuToilet
     }
 
     private fun kirim(subTopic: String, pesan: String, sumber: String = "aplikasi") {
@@ -534,7 +620,43 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         tampilkanState()
         tampilkanPeringatan()
         tampilkanSensor()
+        tampilkanGerak()
         tampilkanRingkasan()
+    }
+
+    /**
+     * Kartu Deteksi Gerakan.
+     * Gerakan saat Mode Pergi (rumah kosong) ditandai merah, saat ada penghuni biru,
+     * tidak ada gerakan hijau, dan abu-abu bila ESP32 belum mengirim data gerak.
+     */
+    private fun tampilkanGerak() {
+        val g = HomeRepo.gerak
+        val terakhir = HomeRepo.gerakTerakhir
+        val rumahKosong = HomeRepo.stateRumah == "AWAY"
+
+        if (g == HomeRepo.GERAK_TIDAK_ADA_DATA) {
+            tvGerak.text = "--"
+            tvGerak.setTextColor(warna(R.color.hg_text_muted))
+            tvGerakInfo.text = if (HomeRepo.sensor == null) "Menunggu data sensor gerak"
+            else "Sensor gerak belum mengirim data"
+            terapkanKartu(cardGerak, ivGerak, Level.NEUTRAL)
+            return
+        }
+
+        val level = when {
+            g == 1 && rumahKosong -> Level.DANGER
+            g == 1 -> Level.INFO
+            else -> Level.OK
+        }
+        tvGerak.text = if (g == 1) "Ada gerakan" else "Tidak ada"
+        tvGerak.setTextColor(warna(warnaIsi(level)))
+        tvGerakInfo.text = when {
+            g == 1 && rumahKosong -> "Saat Mode Pergi, ${jam(HomeRepo.gerakDiperbarui)}"
+            g == 1 -> "Terdeteksi ${jam(HomeRepo.gerakDiperbarui)}"
+            terakhir > 0 -> "Terakhir terdeteksi ${jam(terakhir)}"
+            else -> "Belum ada gerakan sejak aplikasi dibuka"
+        }
+        terapkanKartu(cardGerak, ivGerak, level)
     }
 
     private fun tampilkanKoneksi() {
@@ -615,6 +737,9 @@ class BerandaFragment : Fragment(), HomeRepo.Pendengar {
         if (SystemClock.elapsedRealtime() - aksiTerakhir > 6000) {
             switchLampu.isChecked = s.lampu
             switchSoket.isChecked = s.soket
+            // Hanya diikuti bila ESP32 mengirim statusnya, supaya saklar tidak kembali ke Mati sendiri
+            s.lampuDapur?.let { switchLampuDapur.isChecked = it }
+            s.lampuToilet?.let { switchLampuToilet.isChecked = it }
             switchAc.isChecked = s.ac
             switchKatup.isChecked = s.katup
             // Suhu yang dilaporkan ESP32 dipakai bila ada, supaya aplikasi mengikuti keadaan AC sebenarnya

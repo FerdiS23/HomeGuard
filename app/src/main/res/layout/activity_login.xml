@@ -184,6 +184,14 @@
                         android:layout_height="wrap_content"
                         android:text="Daftar" />
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGabungKode"
+                    style="@style/HgButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="6dp"
+                    android:text="Gabung ke rumah keluarga dengan kode" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

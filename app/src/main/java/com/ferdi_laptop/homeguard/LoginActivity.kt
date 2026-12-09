@@ -2,6 +2,8 @@ package com.ferdi_laptop.homeguard
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputFilter
+import android.text.InputType
 import android.util.Patterns
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -36,6 +38,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var etPassword: TextInputEditText
     private lateinit var btnUtama: MaterialButton
     private lateinit var btnGantiMode: MaterialButton
+    private lateinit var btnGabungKode: MaterialButton
     private lateinit var tvGantiModeTanya: TextView
     private lateinit var progress: LinearProgressIndicator
 
@@ -56,11 +59,13 @@ class LoginActivity : AppCompatActivity() {
         etPassword = findViewById(R.id.etPassword)
         btnUtama = findViewById(R.id.btnLoginUtama)
         btnGantiMode = findViewById(R.id.btnGantiMode)
+        btnGabungKode = findViewById(R.id.btnGabungKode)
         tvGantiModeTanya = findViewById(R.id.tvGantiModeTanya)
         progress = findViewById(R.id.progressLogin)
 
         btnUtama.setOnClickListener { kirim() }
         btnGantiMode.setOnClickListener { aturMode(!modeDaftar) }
+        btnGabungKode.setOnClickListener { dialogGabung() }
         etPassword.setOnEditorActionListener { _, aksi, _ ->
             if (aksi == EditorInfo.IME_ACTION_DONE) {
                 kirim()
@@ -164,6 +169,75 @@ class LoginActivity : AppCompatActivity() {
         else Akun.masuk(this, email, password, selesai)
     }
 
+    /**
+     * HP keluarga bergabung ke rumah pemilik dengan kode pairing 6 angka,
+     * tanpa perlu tahu email dan kata sandi pemilik.
+     */
+    private fun dialogGabung() {
+        if (sibuk) return
+        val til = TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
+            hint = "Kode pairing 6 angka"
+            helperText = "Minta kode ke pemilik rumah: Pengaturan, lalu HP Keluarga"
+        }
+        val et = TextInputEditText(til.context).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf<InputFilter>(InputFilter.LengthFilter(6))
+            textSize = 22f
+            letterSpacing = 0.2f
+        }
+        til.addView(et)
+        val bingkai = android.widget.FrameLayout(this).apply {
+            val jarak = (20 * resources.displayMetrics.density).toInt()
+            setPadding(jarak, jarak / 2, jarak, 0)
+            addView(til)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Gabung ke rumah keluarga")
+            .setView(bingkai)
+            .setPositiveButton("Gabung", null)
+            .setNegativeButton("Batal", null)
+            .create()
+
+        dialog.setOnShowListener {
+            et.requestFocus()
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val kode = et.text?.toString()?.trim().orEmpty()
+                if (!kode.matches(Regex("[0-9]{6}"))) {
+                    til.error = "Kode berisi 6 angka"
+                    return@setOnClickListener
+                }
+                til.error = null
+                dialog.dismiss()
+                gabung(kode)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun gabung(kode: String) {
+        aturSibuk(true)
+        Akun.gabung(this, kode) { gagal ->
+            aturSibuk(false)
+            if (gagal == null) {
+                val namaAkun = Akun.nama(this).ifBlank { "keluarga" }
+                PopupBerhasil.tampilkan(
+                    this,
+                    "Berhasil bergabung",
+                    "HP ini sekarang terhubung ke rumah milik $namaAkun.",
+                    "Lanjut",
+                    otomatisMs = 2_500L
+                ) { bukaAplikasi() }
+            } else {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Gagal bergabung")
+                    .setMessage(gagal)
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+        }
+    }
+
     /** PembukaActivity yang memutuskan lanjut ke kunci aplikasi atau Beranda. */
     private fun bukaAplikasi() {
         startActivity(
@@ -178,5 +252,6 @@ class LoginActivity : AppCompatActivity() {
         progress.visibility = if (ya) View.VISIBLE else View.INVISIBLE
         btnUtama.isEnabled = !ya
         btnGantiMode.isEnabled = !ya
+        btnGabungKode.isEnabled = !ya
     }
 }

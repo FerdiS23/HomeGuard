@@ -62,6 +62,8 @@ class ProfilActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.barisUbahNama).setOnClickListener { dialogUbahNama() }
         findViewById<View>(R.id.barisGantiSandi).setOnClickListener { dialogGantiSandi() }
+        // HP keluarga yang bergabung lewat kode pairing tidak memegang sandi akun pemilik
+        if (!Akun.pemilik(this)) findViewById<View>(R.id.barisGantiSandi).visibility = View.GONE
         findViewById<View>(R.id.barisKeluarProfil).setOnClickListener { konfirmasiKeluar() }
     }
 

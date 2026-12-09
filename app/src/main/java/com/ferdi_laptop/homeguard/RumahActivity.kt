@@ -121,15 +121,15 @@ class RumahActivity : AppCompatActivity() {
 
         // Uji coba lokasi tanpa berpindah tempat
         findViewById<MaterialButton>(R.id.btnLokRumah).setOnClickListener {
-            HomeRepo.kirim("user/status", "home")
+            StatusHp.kirim(this, StatusHp.HOME)
             pesan("Status di rumah dikirim")
         }
         findViewById<MaterialButton>(R.id.btnLokPergi).setOnClickListener {
-            HomeRepo.kirim("user/status", "away")
+            StatusHp.kirim(this, StatusHp.AWAY)
             pesan("Status pergi dikirim")
         }
         findViewById<MaterialButton>(R.id.btnLokDekat).setOnClickListener {
-            HomeRepo.kirim("user/status", "near")
+            StatusHp.kirim(this, StatusHp.NEAR)
             HomeNotifier.tampilkanDekat(this)
             pesan("Status dekat dikirim")
         }

@@ -27,16 +27,16 @@ class GeofenceReceiver : BroadcastReceiver() {
         when (event.geofenceTransition) {
             Geofence.GEOFENCE_TRANSITION_EXIT -> {
                 if (GeofenceHelper.ID_RUMAH in ids) {
-                    MqttManager.publish("user/status", "away")       // penghuni keluar rumah
+                    StatusHp.kirim(context, StatusHp.AWAY)       // HP ini keluar rumah
                 }
             }
             Geofence.GEOFENCE_TRANSITION_ENTER -> {
                 if (GeofenceHelper.ID_DEKAT in ids) {
-                    MqttManager.publish("user/status", "near")       // mendekati rumah
+                    StatusHp.kirim(context, StatusHp.NEAR)       // mendekati rumah
                     HomeNotifier.tampilkanDekat(context)             // tanya AC / lampu
                 }
                 if (GeofenceHelper.ID_RUMAH in ids) {
-                    MqttManager.publish("user/status", "home")       // sudah di rumah
+                    StatusHp.kirim(context, StatusHp.HOME)       // sudah di rumah
                 }
             }
         }

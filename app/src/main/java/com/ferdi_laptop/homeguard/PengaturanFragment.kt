@@ -23,6 +23,7 @@ class PengaturanFragment : Fragment() {
 
     private lateinit var tvRingkasRumah: TextView
     private lateinit var tvRingkasServer: TextView
+    private lateinit var tvRingkasKeluarga: TextView
     private lateinit var tvRingkasKunci: TextView
     private lateinit var tvRingkasBiometrik: TextView
     private lateinit var tvRingkasNotif: TextView
@@ -54,6 +55,7 @@ class PengaturanFragment : Fragment() {
 
         tvRingkasRumah = view.findViewById(R.id.tvRingkasRumah)
         tvRingkasServer = view.findViewById(R.id.tvRingkasServer)
+        tvRingkasKeluarga = view.findViewById(R.id.tvRingkasKeluarga)
         tvRingkasKunci = view.findViewById(R.id.tvRingkasKunci)
         tvRingkasBiometrik = view.findViewById(R.id.tvRingkasBiometrik)
         tvRingkasNotif = view.findViewById(R.id.tvRingkasNotif)
@@ -70,6 +72,9 @@ class PengaturanFragment : Fragment() {
         }
         view.findViewById<View>(R.id.barisServer).setOnClickListener {
             startActivity(Intent(ctx, ServerActivity::class.java))
+        }
+        view.findViewById<View>(R.id.barisKeluarga).setOnClickListener {
+            startActivity(Intent(ctx, KeluargaActivity::class.java))
         }
         view.findViewById<View>(R.id.barisPanduan).setOnClickListener {
             startActivity(Intent(ctx, PanduanActivity::class.java))
@@ -180,6 +185,12 @@ class PengaturanFragment : Fragment() {
         tvRingkasServer.text = buildString {
             append(if (HomeRepo.terhubungBroker) "Terhubung ke " else "Terputus dari ")
             append(MqttManager.HOST)
+        }
+
+        tvRingkasKeluarga.text = if (Akun.pemilik(ctx)) {
+            "Tambah HP keluarga dengan kode pairing"
+        } else {
+            "HP ini anggota keluarga, lihat siapa yang di rumah"
         }
 
         val kunci = Prefs.kunciAktif(ctx)

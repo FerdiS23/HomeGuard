@@ -72,7 +72,12 @@ object ApiClient {
             }
 
             when {
-                json == null -> Hasil.Gagal("Jawaban server tidak dikenali. Periksa alamat server", kode)
+                // Server terjangkau tetapi file API-nya tidak ada (misalnya gabung.php belum dipasang)
+                json == null && kode == 404 -> Hasil.Gagal(
+                    "Fitur ini belum terpasang di server (${jalur.trimStart('/')} tidak ditemukan)", kode
+                )
+                json == null && kode >= 500 -> Hasil.Gagal("Server sedang bermasalah (kode $kode). Coba lagi nanti", kode)
+                json == null -> Hasil.Gagal("Jawaban server tidak dikenali (kode $kode). Periksa alamat server", kode)
                 kode in 200..299 && json.optBoolean("ok") -> Hasil.Berhasil(json)
                 else -> Hasil.Gagal(
                     json.optString("pesan").takeIf { it.isNotBlank() && it != "null" }

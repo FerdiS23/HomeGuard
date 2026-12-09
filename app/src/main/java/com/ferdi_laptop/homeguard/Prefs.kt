@@ -2,6 +2,7 @@ package com.ferdi_laptop.homeguard
 
 import android.content.Context
 import java.security.MessageDigest
+import java.util.UUID
 
 /**
  * Semua pengaturan aplikasi dalam satu tempat.
@@ -25,6 +26,9 @@ object Prefs {
     private const val K_NOTIF_PERINGATAN = "notif_peringatan"
     private const val K_AMBANG_OFFLINE = "ambang_offline_detik"
     private const val K_AC_SUHU = "ac_suhu"
+    private const val K_ID_HP = "id_hp"
+    private const val K_STATUS_LOKASI = "status_lokasi"
+    private const val K_STATUS_WAKTU = "status_lokasi_waktu"
 
     // Nilai bawaan
     const val AMBANG_GAS_BAWAAN = 2000
@@ -130,5 +134,35 @@ object Prefs {
 
     fun setAmbangOffline(ctx: Context, detik: Int) {
         p(ctx).edit().putInt(K_AMBANG_OFFLINE, detik.coerceIn(30, 1800)).apply()
+    }
+
+    // ---------------------------------------------------------- HP ini
+    /**
+     * Identitas acak HP ini, dibuat sekali saat pertama dipakai.
+     * Dipakai server untuk daftar HP keluarga dan ESP32 untuk topik status per HP.
+     * Tidak ikut terhapus saat keluar akun, supaya HP yang sama tetap dikenali.
+     */
+    fun idHp(ctx: Context): String {
+        val ada = p(ctx).getString(K_ID_HP, null)
+        if (!ada.isNullOrBlank()) return ada
+        val baru = "hp-" + UUID.randomUUID().toString().replace("-", "").take(16)
+        p(ctx).edit().putString(K_ID_HP, baru).apply()
+        return baru
+    }
+
+    /** Status lokasi terakhir HP ini: "home", "away", "near", atau "" bila belum diketahui. */
+    fun statusLokasi(ctx: Context): String = p(ctx).getString(K_STATUS_LOKASI, "") ?: ""
+
+    fun statusLokasiWaktu(ctx: Context): Long = p(ctx).getLong(K_STATUS_WAKTU, 0L)
+
+    fun setStatusLokasi(ctx: Context, status: String) {
+        p(ctx).edit()
+            .putString(K_STATUS_LOKASI, status)
+            .putLong(K_STATUS_WAKTU, System.currentTimeMillis())
+            .apply()
+    }
+
+    fun hapusStatusLokasi(ctx: Context) {
+        p(ctx).edit().remove(K_STATUS_LOKASI).remove(K_STATUS_WAKTU).apply()
     }
 }

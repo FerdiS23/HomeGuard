@@ -464,9 +464,9 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Deteksi gerakan dari sensor radar/PIR ESP32 (kolom "gerak" di data sensor) -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardPintu"
-                android:visibility="gone"
+                android:id="@+id/cardGerak"
                 style="@style/HgCard"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -487,12 +487,12 @@
                         android:background="@drawable/bg_icon_surface">
 
                         <ImageView
-                            android:id="@+id/ivPintu"
+                            android:id="@+id/ivGerak"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_door"
+                            android:src="@drawable/ic_walk"
                             app:tint="@color/hg_text_muted" />
                     </FrameLayout>
 
@@ -501,22 +501,22 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Pintu" />
+                        android:text="Deteksi Gerakan" />
 
                     <TextView
-                        android:id="@+id/tvPintu"
+                        android:id="@+id/tvGerak"
                         style="@style/HgValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="--" />
 
                     <TextView
-                        android:id="@+id/tvPintuKunci"
+                        android:id="@+id/tvGerakInfo"
                         style="@style/HgLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Menunggu data" />
+                        android:text="Menunggu data sensor gerak" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -609,6 +609,64 @@
                         android:layout_height="wrap_content"
                         android:textColor="@color/hg_rose"
                         android:text="--" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Kartu pintu disembunyikan. Sengaja di paling akhir: GridLayout tetap memberi
+                 tempat untuk kartu yang disembunyikan, jadi bila di tengah akan muncul lubang. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPintu"
+                android:visibility="gone"
+                style="@style/HgCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:layout_margin="6dp"
+                app:cardBackgroundColor="@color/hg_neutral_bg"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <FrameLayout
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_icon_surface">
+
+                        <ImageView
+                            android:id="@+id/ivPintu"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_door"
+                            app:tint="@color/hg_text_muted" />
+                    </FrameLayout>
+
+                    <TextView
+                        style="@style/HgLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Pintu" />
+
+                    <TextView
+                        android:id="@+id/tvPintu"
+                        style="@style/HgValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="--" />
+
+                    <TextView
+                        android:id="@+id/tvPintuKunci"
+                        style="@style/HgLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Menunggu data" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </GridLayout>
@@ -919,6 +977,21 @@
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:text="Kontrol Perangkat" />
+
+            <!-- Perintah suara: "matikan lampu", "nyalakan lampu dapur", "matikan lampu toilet" -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSuara"
+                style="@style/HgButton.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:contentDescription="Perintah suara untuk lampu"
+                android:text="Suara"
+                android:textSize="13sp"
+                app:icon="@drawable/ic_mic"
+                app:iconGravity="textStart" />
         </LinearLayout>
 
         <TextView
@@ -927,9 +1000,9 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:layout_marginTop="2dp"
-            android:text="Ketuk kartu untuk menyalakan atau mematikan" />
+            android:text="Ketuk kartu, atau tekan Suara lalu ucapkan perintah" />
 
-        <!-- Saklar cepat: lampu dan stop kontak -->
+        <!-- Saklar cepat: lampu, stop kontak, lampu dapur, dan lampu toilet -->
         <GridLayout
             android:id="@+id/gridKontrol"
             android:layout_width="match_parent"
@@ -1066,6 +1139,144 @@
 
                     <TextView
                         android:id="@+id/tvSoketStatus"
+                        style="@style/HgLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Mati"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Lampu 1: dapur + ruang depan, relay pin 14, topik dapur/lampu -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardLampuDapur"
+                style="@style/HgCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:layout_margin="6dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/wrapLampuDapur"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_icon_neutral">
+
+                            <ImageView
+                                android:id="@+id/ivLampuDapur"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_light"
+                                app:tint="@color/hg_text_muted" />
+                        </FrameLayout>
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchLampuDapur"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="Saklar lampu dapur dan ruang depan" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/HgName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Lampu Dapur" />
+
+                    <TextView
+                        android:id="@+id/tvLampuDapurStatus"
+                        style="@style/HgLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Mati"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Lampu 2: toilet, relay pin 18, topik toilet/lampu -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardLampuToilet"
+                style="@style/HgCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:layout_margin="6dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/wrapLampuToilet"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_icon_neutral">
+
+                            <ImageView
+                                android:id="@+id/ivLampuToilet"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_light"
+                                app:tint="@color/hg_text_muted" />
+                        </FrameLayout>
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchLampuToilet"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="Saklar lampu toilet" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/HgName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Lampu Toilet" />
+
+                    <TextView
+                        android:id="@+id/tvLampuToiletStatus"
                         style="@style/HgLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

@@ -19,6 +19,18 @@ object HomeRepo {
     /** Suhu yang diatur untuk AC. Isi pesannya angka bulat derajat Celsius, misalnya 24. */
     const val TOPIK_AC_SUHU = "ruangtamu/suhu_ac"
 
+    /**
+     * Lampu 1: dapur + ruang depan (pintu masuk), relay pin 14 di ESP32.
+     * Topik lengkap: smarthome/ferdi-pnup-01/dapur/lampu, isi "nyala" atau "mati".
+     */
+    const val TOPIK_LAMPU_DAPUR = "dapur/lampu"
+
+    /**
+     * Lampu 2: toilet, relay pin 18 di ESP32.
+     * Topik lengkap: smarthome/ferdi-pnup-01/toilet/lampu, isi "nyala" atau "mati".
+     */
+    const val TOPIK_LAMPU_TOILET = "toilet/lampu"
+
     /** Kondisi sensor terakhir yang diterima dari rumah. */
     data class Sensor(
         val suhu: Double,
@@ -33,8 +45,22 @@ object HomeRepo {
         val ac: Boolean,
         val acSuhu: Int,
         val katup: Boolean,
+        /** Status lampu dapur dari ESP32 (kolom "lampu_dapur"), null bila ESP32 belum mengirimnya. */
+        val lampuDapur: Boolean?,
+        /** Status lampu toilet dari ESP32 (kolom "lampu_toilet"), null bila ESP32 belum mengirimnya. */
+        val lampuToilet: Boolean?,
         val waktu: Long
     )
+
+    /** Nilai [gerak] sebelum ESP32 pernah mengirim data sensor gerak. */
+    const val GERAK_TIDAK_ADA_DATA = -1
+
+    /**
+     * Nama kolom data gerak yang dikenali di JSON <BASE>/sensor, urut dari yang diutamakan.
+     * ESP32 cukup mengirim salah satunya, misalnya "gerak":1 saat radar mendeteksi orang.
+     * Data gerak juga boleh dikirim langsung ke topik <BASE>/gerak berisi "1" atau "0".
+     */
+    private val KUNCI_GERAK = listOf("gerak", "radar", "ada_orang", "orang", "presence", "motion", "pir")
 
     interface Pendengar {
         fun onDataBerubah()
@@ -62,6 +88,21 @@ object HomeRepo {
     var peringatanTerakhir: RiwayatStore.Catatan? = null
         private set
 
+    /** Sensor gerak (radar/PIR): 1 = ada gerakan, 0 = tidak ada, [GERAK_TIDAK_ADA_DATA] = belum ada data. */
+    var gerak: Int = GERAK_TIDAK_ADA_DATA
+        private set
+
+    /** Waktu data gerak terakhir diterima (ms), 0 bila belum pernah. */
+    var gerakDiperbarui: Long = 0L
+        private set
+
+    /** Waktu terakhir sensor mendeteksi gerakan (ms), 0 bila belum pernah sejak aplikasi dibuka. */
+    var gerakTerakhir: Long = 0L
+        private set
+
+    /** Status lokasi tiap HP keluarga dari topik hp/<id>/status: id HP -> "home"/"away"/"near". */
+    val statusHp: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
+
     // ------------------------------------------------------------ pemasangan
     fun siapkan(ctx: Context) {
         if (siap) return
@@ -70,6 +111,8 @@ object HomeRepo {
 
         MqttManager.onStatus = { tersambung ->
             terhubungBroker = tersambung
+            // Setiap tersambung ulang, status HP ini dikirim lagi agar ESP32 tahu HP ini masih aktif
+            if (tersambung) StatusHp.ulang(app)
             beriTahu()
         }
         MqttManager.onMessage = { topic, payload -> terima(topic, payload) }
@@ -107,8 +150,11 @@ object HomeRepo {
             "ruangtamu/soket" -> "soket" to pesan
             TOPIK_AC -> "ac" to pesan
             TOPIK_AC_SUHU -> "ac" to "suhu $pesan"
+            // Dicatat sebagai perangkat "lampu" dengan nama ruangan, seperti "suhu 24" pada AC
+            TOPIK_LAMPU_DAPUR -> "lampu" to "dapur $pesan"
+            TOPIK_LAMPU_TOILET -> "lampu" to "toilet $pesan"
             "cmd/gas" -> "katup_gas" to (if (pesan == "open") "buka" else "tutup")
-            else -> return   // status lokasi (user/status) bukan perintah perangkat
+            else -> return   // status lokasi (hp/<id>/status, user/status) bukan perintah perangkat
         }
         Akun.catatPerintah(app, perangkat, perintah, sumber)
     }
@@ -116,6 +162,12 @@ object HomeRepo {
     // ------------------------------------------------------------ pesan masuk
     private fun terima(topic: String, payload: String) {
         when {
+            topic.contains("/hp/") && topic.endsWith("/status") -> {
+                val idHp = topic.substringAfter("/hp/").substringBefore("/status")
+                if (payload.isBlank()) statusHp.remove(idHp) else statusHp[idHp] = payload
+                beriTahu()
+            }
+
             topic.endsWith("/state") -> {
                 stateRumah = payload
                 beriTahu()
@@ -123,7 +175,39 @@ object HomeRepo {
 
             topic.endsWith("/alert") -> simpanPeringatan(payload)
             topic.endsWith("/sensor") -> simpanSensor(payload)
+
+            // Topik khusus gerak: ESP32 bisa langsung mengirim "1"/"0" saat radar berubah
+            topic.endsWith("/gerak") -> {
+                val g = nilaiGerak(payload)
+                if (g != GERAK_TIDAK_ADA_DATA) {
+                    perbaruiGerak(g)
+                    beriTahu()
+                }
+            }
         }
+    }
+
+    // ------------------------------------------------------------ sensor gerak
+    private fun bacaGerak(j: JSONObject): Int {
+        for (k in KUNCI_GERAK) {
+            if (!j.has(k) || j.isNull(k)) continue
+            return nilaiGerak(j.opt(k).toString())
+        }
+        return GERAK_TIDAK_ADA_DATA
+    }
+
+    /** Menerima 1/0, true/false, atau teks seperti "ada"/"tidak". */
+    private fun nilaiGerak(teks: String): Int = when (teks.trim().lowercase()) {
+        "1", "true", "ya", "ada", "on", "detected", "terdeteksi" -> 1
+        "0", "false", "tidak", "kosong", "off", "none" -> 0
+        else -> teks.trim().toIntOrNull()?.let { if (it > 0) 1 else 0 } ?: GERAK_TIDAK_ADA_DATA
+    }
+
+    private fun perbaruiGerak(g: Int) {
+        val kini = System.currentTimeMillis()
+        gerak = g
+        gerakDiperbarui = kini
+        if (g == 1) gerakTerakhir = kini
     }
 
     private fun simpanPeringatan(payload: String) {
@@ -167,8 +251,13 @@ object HomeRepo {
             ac = j.optInt("ac") == 1,
             acSuhu = j.optInt("ac_suhu", -1),
             katup = j.optInt("gas_valve") == 1,
+            lampuDapur = if (j.has("lampu_dapur")) j.optInt("lampu_dapur") == 1 else null,
+            lampuToilet = if (j.has("lampu_toilet")) j.optInt("lampu_toilet") == 1 else null,
             waktu = System.currentTimeMillis()
         )
+
+        val g = bacaGerak(j)
+        if (g != GERAK_TIDAK_ADA_DATA) perbaruiGerak(g)
 
         if (rumahOffline) {
             rumahOffline = false   // data masuk lagi, rumah kembali terhubung
@@ -226,6 +315,8 @@ object HomeRepo {
             s == null -> "Menunggu data sensor" to R.color.hg_dot_wait
             rumahOffline -> "Perangkat rumah tidak mengirim data" to R.color.hg_dot_off
             s.gas > Prefs.ambangGas(ctx) -> "Kadar gas tinggi, periksa segera" to R.color.hg_dot_off
+            stateRumah == "AWAY" && gerak == 1 ->
+                "Ada gerakan saat rumah kosong" to R.color.hg_dot_off
             stateRumah == "AWAY" && !(s.pintuTutup && s.terkunci) ->
                 "Pintu belum tertutup dan terkunci" to R.color.hg_dot_wait
 

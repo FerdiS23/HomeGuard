@@ -37,7 +37,9 @@ object MqttManager {
 
     private var client: Mqtt3AsyncClient? = null
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val pending = ConcurrentLinkedQueue<Pair<String, String>>()
+    private data class Tertunda(val subTopic: String, val pesan: String, val simpan: Boolean)
+
+    private val pending = ConcurrentLinkedQueue<Tertunda>()
 
     var onMessage: ((topic: String, payload: String) -> Unit)? = null
     var onStatus: ((connected: Boolean) -> Unit)? = null
@@ -154,25 +156,33 @@ object MqttManager {
     private fun flushPending(c: Mqtt3AsyncClient) {
         while (true) {
             val item = pending.poll() ?: break
-            kirimLangsung(c, item.first, item.second)
+            kirimLangsung(c, item.subTopic, item.pesan, item.simpan)
         }
     }
 
-    private fun kirimLangsung(c: Mqtt3AsyncClient, subTopic: String, message: String) {
+    private fun kirimLangsung(c: Mqtt3AsyncClient, subTopic: String, message: String, simpan: Boolean) {
         c.publishWith()
             .topic("$BASE/$subTopic")
             .payload(message.toByteArray(StandardCharsets.UTF_8))
-            .qos(MqttQos.AT_MOST_ONCE)
+            // Pesan yang disimpan broker (status HP) dikirim minimal sekali supaya tidak hilang
+            .qos(if (simpan) MqttQos.AT_LEAST_ONCE else MqttQos.AT_MOST_ONCE)
+            .retain(simpan)
             .send()
     }
 
-    /** Contoh: publish("cmd/lampu", "on") -> topik smarthome/ferdi-pnup-01/cmd/lampu */
-    fun publish(subTopic: String, message: String) {
+    /**
+     * Contoh: publish("cmd/lampu", "on") -> topik smarthome/ferdi-pnup-01/cmd/lampu
+     *
+     * [simpan] = true menjadikannya pesan retained: broker menyimpan pesan terakhir di topik itu
+     * dan langsung memberikannya ke ESP32 setiap kali ESP32 tersambung ulang.
+     * Pesan kosong dengan [simpan] = true menghapus pesan yang tersimpan.
+     */
+    fun publish(subTopic: String, message: String, simpan: Boolean = false) {
         val c = client
         if (c != null && c.state.isConnected) {
-            kirimLangsung(c, subTopic, message)
+            kirimLangsung(c, subTopic, message, simpan)
         } else {
-            pending.add(subTopic to message)   // kirim nanti saat sudah terhubung
+            pending.add(Tertunda(subTopic, message, simpan))   // kirim nanti saat sudah terhubung
             connect()
         }
     }

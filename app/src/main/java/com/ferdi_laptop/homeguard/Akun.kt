@@ -24,6 +24,7 @@ object Akun {
     private const val K_TOKEN = "token"
     private const val K_NAMA = "nama"
     private const val K_EMAIL = "email"
+    private const val K_PERAN = "peran"
     private const val K_BELUM_TERKIRIM = "belum_terkirim"
 
     // Antrean catatan yang belum terkirim ke server (riwayat peringatan dan log perintah)
@@ -42,7 +43,7 @@ object Akun {
      * Alamat ini tetap dan tidak bisa diubah dari aplikasi.
      * Bila alamat tunnel berganti, ubah di sini lalu build ulang aplikasi.
      */
-    const val SERVER_BAWAAN = "https://july-spectrum-component-harbor.trycloudflare.com"
+    const val SERVER_BAWAAN = "https://homeguards.my.id"
 
     private val utama = Handler(Looper.getMainLooper())
 
@@ -58,6 +59,11 @@ object Akun {
 
     fun email(ctx: Context): String = p(ctx).getString(K_EMAIL, "") ?: ""
 
+    /** "pemilik" bila masuk dengan email dan sandi, "anggota" bila bergabung lewat kode pairing. */
+    fun peran(ctx: Context): String = p(ctx).getString(K_PERAN, "pemilik") ?: "pemilik"
+
+    fun pemilik(ctx: Context): Boolean = peran(ctx) != "anggota"
+
     /** Selalu memakai alamat bawaan; alamat lama yang pernah disimpan di HP diabaikan. */
     @Suppress("UNUSED_PARAMETER")
     fun alamatServer(ctx: Context): String = SERVER_BAWAAN
@@ -71,6 +77,7 @@ object Akun {
             .put("email", email)
             .put("password", password)
             .put("perangkat", perangkat())
+            .put("id_hp", Prefs.idHp(ctx))
 
         ApiClient.panggil(alamatServer(ctx), "masuk.php", "POST", isi) { hasil ->
             when (hasil) {
@@ -126,8 +133,47 @@ object Akun {
             .putString(K_TOKEN, data.optString("token"))
             .putString(K_NAMA, user?.optString("nama").orEmpty())
             .putString(K_EMAIL, user?.optString("email").orEmpty())
+            .putString(K_PERAN, if (data.optString("peran") == "anggota") "anggota" else "pemilik")
             .apply()
     }
+
+    // ------------------------------------------------------------ HP keluarga
+    /**
+     * Menggabungkan HP ini ke rumah pemilik memakai kode pairing 6 angka.
+     * Data rumah (lokasi, radius, topik MQTT) diambil dari akun pemilik.
+     * [selesai] menerima null bila berhasil, atau pesan kesalahan bila gagal.
+     */
+    fun gabung(ctx: Context, kode: String, selesai: (String?) -> Unit) {
+        val isi = JSONObject()
+            .put("kode", kode)
+            .put("id_hp", Prefs.idHp(ctx))
+            .put("perangkat", perangkat())
+
+        ApiClient.panggil(alamatServer(ctx), "gabung.php", "POST", isi) { hasil ->
+            when (hasil) {
+                is ApiClient.Hasil.Gagal -> selesai(hasil.pesan)
+                is ApiClient.Hasil.Berhasil -> {
+                    simpanSesi(ctx, hasil.data)
+                    // Anggota memakai data rumah milik pemilik, tidak mengirim data dari HP-nya
+                    hasil.data.optJSONObject("rumah")?.let { terapkanRumah(ctx, it) }
+                    sinkronRiwayat(ctx)
+                    selesai(null)
+                }
+            }
+        }
+    }
+
+    /** Pemilik membuat kode pairing. Data berisi "kode", "kedaluwarsa" (ms), "berlaku_menit". */
+    fun buatKodePairing(ctx: Context, selesai: (ApiClient.Hasil) -> Unit) =
+        panggilDenganToken(ctx, "buat_kode.php", "POST", JSONObject(), selesai)
+
+    /** Daftar HP yang terhubung ke rumah ini. Data berisi "daftar" dan "peran_saya". */
+    fun daftarHp(ctx: Context, selesai: (ApiClient.Hasil) -> Unit) =
+        panggilDenganToken(ctx, "hp.php", "GET", null, selesai)
+
+    /** Pemilik mencabut HP keluarga. Data berisi "id_hp" HP yang dicabut. */
+    fun cabutHp(ctx: Context, idSesi: Int, selesai: (ApiClient.Hasil) -> Unit) =
+        panggilDenganToken(ctx, "hp.php", "POST", JSONObject().put("id", idSesi), selesai)
 
     // ------------------------------------------------------------ keluar
     /**
@@ -145,8 +191,11 @@ object Akun {
     }
 
     fun hapusDataLokal(ctx: Context) {
+        // Status lokasi HP ini dihapus dari broker, supaya ESP32 tidak lagi menghitung HP ini
+        StatusHp.hapus(ctx)
+
         p(ctx).edit()
-            .remove(K_TOKEN).remove(K_NAMA).remove(K_EMAIL).remove(K_BELUM_TERKIRIM)
+            .remove(K_TOKEN).remove(K_NAMA).remove(K_EMAIL).remove(K_PERAN).remove(K_BELUM_TERKIRIM)
             .remove(K_ANTRE_RIWAYAT).remove(K_ANTRE_PERINTAH)
             .apply()
 

@@ -104,6 +104,11 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Halaman HP Keluarga: kode pairing dan daftar HP -->
+        <activity
+            android:name=".KeluargaActivity"
+            android:exported="false" />
+
         <!-- ===================== LAYANAN & PENERIMA ===================== -->
 
         <service
